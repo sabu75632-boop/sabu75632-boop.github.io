@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ゆめかわゲームひろば</title>
+  <meta name="description" content="見に来てくれたあなたへ。ブラウザですぐ遊べる無料ゲームをおいています（PC／スマホ対応・インストール不要）。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ゆめかわゲームひろば" />
+  <meta property="og:description" content="ブラウザですぐ遊べる無料ゲームをおいています（PC／スマホ対応）。" />
+  <meta name="theme-color" content="#ffd9ec" />
+  <!-- 画像・フォントはゲーム側のものをそのまま使う（同じサイト内なので容量も増えない） -->
+  <link rel="icon" type="image/png" href="/mokomoko-fantasy-survivors/assets/fx/item_star.png" />
+  <link rel="apple-touch-icon" href="/mokomoko-fantasy-survivors/assets/hero_moko.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 背景にふわふわ漂うきらきら -->
+  <div class="sky" aria-hidden="true">
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_star.png" style="--x:8%;--d:0s;--t:14s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_heart.png" style="--x:22%;--d:-6s;--t:17s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_sakura.png" style="--x:38%;--d:-3s;--t:15s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_moon.png" style="--x:55%;--d:-9s;--t:19s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_candy.png" style="--x:70%;--d:-1s;--t:16s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_ribbon.png" style="--x:84%;--d:-11s;--t:18s" alt="" />
+    <img src="/mokomoko-fantasy-survivors/assets/fx/sparkle.png" style="--x:94%;--d:-5s;--t:13s" alt="" />
+  </div>
+
+  <header class="hero">
+    <p class="hello">見に来てくれてありがとう！</p>
+    <h1>ゆめかわ<br class="sp" />ゲームひろば</h1>
+    <p class="lead">ブラウザですぐ遊べる無料ゲームをおいています。<br />PC でもスマホでも、インストールなしで遊べます。</p>
+  </header>
+
+  <main class="games">
+    <!-- ゲームを増やすときは、この article をまるごとコピーして中身を書きかえる -->
+    <article class="game-card">
+      <a class="card-link" href="/mokomoko-fantasy-survivors/" aria-label="もこもこファンタジー・サバイバーを遊ぶ"></a>
+      <div class="card-art">
+        <img class="art-boss" src="/mokomoko-fantasy-survivors/assets/bosses/boss_dream_queen.png" alt="" />
+        <div class="art-party">
+          <img src="/mokomoko-fantasy-survivors/assets/hero_nemu.png" alt="ねむねむ" style="--r:-8deg" />
+          <img src="/mokomoko-fantasy-survivors/assets/hero_moko.png" alt="もこもこ" style="--r:-2deg" />
+          <img src="/mokomoko-fantasy-survivors/assets/hero_prince.png" alt="プリンス" style="--r:4deg" />
+          <img src="/mokomoko-fantasy-survivors/assets/hero_mint.png" alt="ミントムーン" style="--r:9deg" />
+        </div>
+        <span class="new">NEW</span>
+      </div>
+      <div class="card-body">
+        <h2>もこもこファンタジー・<wbr />サバイバー</h2>
+        <p class="desc">ゆめかわ４人パーティのアクションRPG。攻撃は自動なので、動いてよけるだけ！ジェムを集めてスキルを育て、ボスたちを倒そう。</p>
+        <ul class="tags">
+          <li>ボスラッシュ</li><li>フィーバータイム</li><li>永続強化</li><li>約10分</li>
+        </ul>
+        <span class="play-btn">♥ あそぶ</span>
+      </div>
+    </article>
+
+    <article class="game-card soon" aria-label="つぎのゲームは準備中">
+      <div class="card-art soon-art">
+        <img src="/mokomoko-fantasy-survivors/assets/shop/shopkeeper_carbuncle.png" alt="" />
+      </div>
+      <div class="card-body">
+        <h2>つぎのゲームを準備中…</h2>
+        <p class="desc">新しいゲームができたら、ここに追加します。おたのしみに！</p>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <p>あそびかたのヒント：音が出ます。音量はゲームのタイトル画面で調整できます。</p>
+    <p class="small">掲載しているゲームの画像・BGM・効果音・プログラムの無断転載・再配布・二次利用を禁止します。<br />フォント：M PLUS Rounded 1c（SIL Open Font License 1.1）</p>
+  </footer>
+</body>
+</html>
