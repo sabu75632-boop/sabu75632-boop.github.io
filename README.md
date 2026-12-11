@@ -4,6 +4,7 @@
 
 - 公開先：https://sabu75632-boop.github.io/
 - ゲームを追加するときは `index.html` の `<article class="game-card">` をまるごとコピーして、リンク先・画像・説明を書きかえます。
-- 画像とフォントは各ゲームのリポジトリ（例：`/mokomoko-fantasy-survivors/assets/...`）のものを参照しています。
+- 画像とフォントは各ゲームのリポジトリ（例：`/mokomoko-fantasy-survivors/assets/...`）のものを参照しています。シューティングの画像だけは `assets/shooter/` にコピーしています。
+- `star-shooter/` はねむねむスター☆シューター（`/nemunemu-star-shooter/`）を、動く背景つきの枠の中で遊ぶページです。
 
 掲載しているゲームの画像・BGM・効果音・プログラムの無断転載・再配布・二次利用を禁止します。

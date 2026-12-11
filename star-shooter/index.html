@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ねむねむスター☆シューター｜ゆめかわゲームひろば</title>
+  <meta name="description" content="ゆめかわ弾幕シューティング「ねむねむスター☆シューター」。ブラウザですぐ遊べます（PC／スマホ対応）。" />
+  <meta name="theme-color" content="#2a1d4f" />
+  <link rel="icon" type="image/png" href="/mokomoko-fantasy-survivors/assets/fx/item_star.png" />
+  <link rel="apple-touch-icon" href="/assets/shooter/player_chibi.png" />
+  <style>
+    /* ゲームと同じ丸フォント（ゲームひろばのものを共有） */
+    @font-face {
+      font-family: "MokoRound";
+      src: url("/mokomoko-fantasy-survivors/assets/fonts/MPLUSRounded1c-Bold.ttf") format("truetype");
+      font-display: swap;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: "MokoRound", "Hiragino Maru Gothic ProN", "Meiryo UI", sans-serif;
+      color: #fff;
+      /* 夜空のグラデーション（星や雲は上のキャンバスに描く） */
+      background: linear-gradient(180deg, #1f1640 0%, #3b2870 45%, #6b3f8f 75%, #c97fb4 100%);
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+
+    /* ---------- 上のバー ---------- */
+    .bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 52px;
+      padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+      margin-top: env(safe-area-inset-top);
+    }
+    .bar a {
+      flex: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 13px;
+      text-decoration: none;
+      backdrop-filter: blur(4px);
+      transition: background 0.15s;
+    }
+    .bar a:hover { background: rgba(255, 255, 255, 0.28); }
+    .bar h1 {
+      margin: 0;
+      font-size: clamp(14px, 3.6vw, 20px);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 0 #c94a86, 0 0 12px rgba(255, 140, 200, 0.7);
+    }
+
+    /* ---------- ゲームの枠（縦長 9:16） ---------- */
+    .stage {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      height: calc(100% - 52px - env(safe-area-inset-top));
+      padding: 4px 8px calc(12px + env(safe-area-inset-bottom));
+    }
+    .frame {
+      position: relative;
+      height: min(100%, calc((100vw - 16px) * 16 / 9));
+      aspect-ratio: 9 / 16;
+      border-radius: 26px;
+      overflow: hidden;
+      container-type: inline-size;   /* 中の文字を枠の幅に合わせて大きさを変える */
+      background: #261b3d;
+      border: 3px solid rgba(255, 190, 225, 0.85);
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12), 0 0 40px rgba(255, 130, 200, 0.55), 0 18px 40px rgba(20, 10, 40, 0.6);
+    }
+    .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+    /* はじめに出る「タップしてあそぶ」画面 */
+    .start {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      border: 0;
+      width: 100%;
+      font: inherit;
+      color: #fff;
+      cursor: pointer;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(255, 200, 235, 0.55), transparent 55%),
+        linear-gradient(180deg, #4a3283 0%, #8a5bb5 60%, #f2a9cf 100%);
+    }
+    .start .catch { font-size: 13px; opacity: 0.9; letter-spacing: 0.1em; }
+    .start .name {
+      font-size: 9.5cqw;
+      white-space: nowrap;
+      line-height: 1.25;
+      text-shadow: 0 3px 0 #c94a86, 0 0 14px rgba(255, 150, 210, 0.9);
+    }
+    .start img { width: 52%; max-width: 230px; filter: drop-shadow(0 8px 10px rgba(60, 20, 80, 0.45)); animation: bob 2.4s ease-in-out infinite; }
+    .start .go {
+      margin-top: 6px;
+      padding: 12px 34px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff9ccc, #ff6fae);
+      box-shadow: 0 5px 0 #c94a86;
+      font-size: 6cqw;
+      white-space: nowrap;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    .start .catch { font-size: 3.6cqw; }
+    .start .note { font-size: 3.3cqw; opacity: 0.85; line-height: 1.6; }
+    .start:focus-visible { outline: 4px solid #fff; outline-offset: -8px; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    /* 読み込み中のくるくる */
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 14px;
+      background: #261b3d;
+      pointer-events: none;
+    }
+    .loading.show { display: flex; }
+    .loading img { width: 64px; animation: spin 1.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .start img, .start .go, .loading img { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="bar">
+    <a href="/">◀ ひろばへ</a>
+    <h1>ねむねむスター☆シューター</h1>
+    <a href="/nemunemu-star-shooter/" title="ゲームだけを画面いっぱいに表示します">全画面 ⤢</a>
+  </header>
+
+  <main class="stage">
+    <div class="frame" id="frame">
+      <button class="start" id="start" type="button">
+        <span class="catch">ゆめかわ弾幕シューティング</span>
+        <span class="name">ねむねむスター☆<br />シューター</span>
+        <img src="/assets/shooter/player_chibi.png" alt="" />
+        <span class="go">▶ タップしてあそぶ</span>
+        <span class="note">音が出ます・PC／スマホ対応<br />はじめは読み込みに少し時間がかかります</span>
+      </button>
+      <div class="loading" id="loading">
+        <img src="/mokomoko-fantasy-survivors/assets/fx/bullet_star.png" alt="" />
+        <span>よみこみ中…</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+    // ---------- ゲームの起動（押されてから読み込むので、ページを開いただけでは重くならない） ----------
+    const GAME_URL = '/nemunemu-star-shooter/';
+    const frame = document.getElementById('frame');
+    const startBtn = document.getElementById('start');
+    const loading = document.getElementById('loading');
+    let playing = false;
+
+    function startGame() {
+      if (playing) return;
+      playing = true;
+      startBtn.remove();
+      loading.classList.add('show');
+      const ifr = document.createElement('iframe');
+      ifr.src = GAME_URL;
+      ifr.title = 'ねむねむスター☆シューター';
+      ifr.allow = 'autoplay; fullscreen; gamepad';
+      ifr.setAttribute('allowfullscreen', '');
+      ifr.addEventListener('load', () => {
+        loading.classList.remove('show');
+        ifr.focus();   // キーボード操作がすぐ効くように
+      });
+      frame.appendChild(ifr);
+      // スマホでは、ゲーム中は背景の動きを止めて動作を軽くする
+      if (isNarrow()) stopSky = true;
+    }
+    startBtn.addEventListener('click', startGame);
+
+    // ---------- 背景：シューティング風に流れる夜空 ----------
+    const cv = document.getElementById('sky');
+    const ctx = cv.getContext('2d');
+    // 「アニメーションを減らす」設定の人には、止めずにゆっくり穏やかに動かす（流れ星なし）
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, dpr = 1, stopSky = false;
+    const isNarrow = () => innerWidth < 700;
+
+    function loadImg(src) { const i = new Image(); i.src = src; return i; }
+    const FX = '/mokomoko-fantasy-survivors/assets/fx/';
+    const IMG = {
+      cloud: loadImg('/assets/shooter/bg_cloud.png'),
+      enemy: loadImg('/assets/shooter/enemy_cloud.png'),
+      shooters: [loadImg('/assets/shooter/player_chibi.png'), loadImg('/assets/shooter/player2_chibi.png')],
+      bullets: ['bullet_heart', 'bullet_star', 'bullet_ribbon', 'bullet_moon', 'bullet_candy'].map((n) => loadImg(FX + n + '.png')),
+      ebullet: loadImg(FX + 'enemy_bullet_pink.png'),
+      sparkle: loadImg(FX + 'sparkle.png'),
+    };
+    const ok = (img) => img.complete && img.naturalWidth > 0;
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    let stars = [], clouds = [], zones = [], shots = [], ebullets = [], pops = [], streaks = [];
+
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 星（3段の奥行き）
+      const n = Math.round((W * H) / 9000);
+      stars = Array.from({ length: n }, () => {
+        const layer = Math.random() < 0.6 ? 0 : Math.random() < 0.7 ? 1 : 2;
+        return { x: rand(0, W), y: rand(0, H), layer, size: [0.9, 1.5, 2.3][layer], speed: [22, 50, 110][layer], tw: rand(0, 6.28) };
+      });
+      clouds = Array.from({ length: 6 }, () => newCloud(rand(-200, H)));
+      // ゲーム枠の左右に余白があれば、そこで「ミニ戦闘」を流す
+      const r = frame.getBoundingClientRect();
+      const old = zones;
+      zones = [];
+      if (r.left > 150) zones.push(makeZone(0, r.left, 0, old[0]));
+      if (W - r.right > 150) zones.push(makeZone(r.right, W, 1, old[1]));
+    }
+
+    function newCloud(y) {
+      const w = rand(170, 360);
+      return { x: rand(-w * 0.4, W - w * 0.6), y, w, alpha: rand(0.25, 0.5), speed: rand(16, 34) };
+    }
+
+    function makeZone(x0, x1, idx, prev) {
+      const cx = (x0 + x1) / 2;
+      const z = { x0, x1, idx, sx: cx, sy: H - 120, fireT: 0, enemies: [] };
+      const count = (x1 - x0) > 320 ? 3 : 2;
+      // 最初から何体か見えているように、画面の上の方にも置いておく
+      for (let i = 0; i < count; i++) z.enemies.push(newEnemy(z, rand(-120, H * 0.35)));
+      if (prev) z.sx = Math.min(x1 - 40, Math.max(x0 + 40, prev.sx));
+      return z;
+    }
+    function newEnemy(z, y) {
+      return { x: rand(z.x0 + 40, z.x1 - 40), y, vy: rand(38, 70), hp: 4, phase: rand(0, 6.28), fireT: rand(1, 3), hit: 0 };
+    }
+
+    function popAt(x, y, big) {
+      const n = big ? 12 : 3;
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2), sp = rand(40, big ? 200 : 90);
+        pops.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(0.4, 0.8), size: rand(10, big ? 24 : 14) });
+      }
+    }
+
+    function update(dt) {
+      for (const s of stars) { s.y += s.speed * dt; s.tw += dt * 3; if (s.y > H + 4) { s.y = -4; s.x = rand(0, W); } }
+      for (let i = 0; i < clouds.length; i++) { clouds[i].y += clouds[i].speed * dt; if (clouds[i].y > H + 40) clouds[i] = newCloud(-clouds[i].w * 0.8); }
+
+      // 流れ星
+      if (!calm && Math.random() < dt * 0.25) streaks.push({ x: rand(W * 0.2, W * 1.1), y: rand(-20, H * 0.4), life: 0 });
+      for (const s of streaks) { s.x -= 620 * dt; s.y += 330 * dt; s.life += dt; }
+      streaks = streaks.filter((s) => s.life < 1.2);
+
+      for (const z of zones) {
+        // 自機：いちばん近い敵の方へゆっくり動く
+        const target = z.enemies.reduce((a, e) => (e.y > -20 && (!a || e.y > a.y) ? e : a), null);
+        const tx = target ? target.x : (z.x0 + z.x1) / 2 + Math.sin(performance.now() / 900) * 30;
+        z.sx += (tx - z.sx) * Math.min(1, dt * 2.2);
+        z.sy = H - 120 + Math.sin(performance.now() / 500 + z.idx) * 6;
+        z.fireT -= dt;
+        if (z.fireT <= 0) {
+          z.fireT = 0.2;
+          shots.push({ x: z.sx - 10, y: z.sy - 40, img: IMG.bullets[(Math.random() * IMG.bullets.length) | 0], rot: rand(0, 6) });
+          shots.push({ x: z.sx + 10, y: z.sy - 40, img: IMG.bullets[(Math.random() * IMG.bullets.length) | 0], rot: rand(0, 6) });
+        }
+        for (const e of z.enemies) {
+          e.y += e.vy * dt; e.phase += dt * 2; e.x += Math.sin(e.phase) * 22 * dt; e.hit = Math.max(0, e.hit - dt);
+          e.fireT -= dt;
+          if (e.fireT <= 0 && e.y > 20 && e.y < H * 0.6) {
+            // 敵の弾：小さな輪っか
+            e.fireT = rand(2.2, 3.4);
+            for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + e.phase; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70 + 30, life: 0 }); }
+          }
+          if (e.y > H + 60) Object.assign(e, newEnemy(z, rand(-200, -60)));
+        }
+      }
+      for (const b of shots) { b.y -= 560 * dt; b.rot += dt * 4; }
+      // 当たり判定（ミニ戦闘）
+      for (const z of zones) for (const e of z.enemies) {
+        if (e.y < -30) continue;
+        for (const b of shots) {
+          if (!b.dead && Math.abs(b.x - e.x) < 28 && Math.abs(b.y - e.y) < 26) {
+            b.dead = true; e.hp--; e.hit = 0.12; popAt(b.x, b.y, false);
+            if (e.hp <= 0) { popAt(e.x, e.y, true); Object.assign(e, newEnemy(z, rand(-260, -60))); break; }
+          }
+        }
+      }
+      shots = shots.filter((b) => !b.dead && b.y > -30);
+      for (const b of ebullets) { b.x += b.vx * dt; b.y += b.vy * dt; b.life += dt; }
+      ebullets = ebullets.filter((b) => b.life < 6 && b.y < H + 20 && b.x > -20 && b.x < W + 20);
+      for (const p of pops) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life += dt; }
+      pops = pops.filter((p) => p.life < p.max);
+    }
+
+    function drawImg(img, x, y, w, rot = 0, alpha = 1) {
+      if (!ok(img)) return;
+      const h = w * (img.naturalHeight / img.naturalWidth);
+      ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      // 星
+      for (const s of stars) {
+        ctx.globalAlpha = 0.45 + 0.45 * Math.sin(s.tw) * (s.layer === 0 ? 1 : 0.4) + (s.layer === 2 ? 0.1 : 0);
+        ctx.fillStyle = s.layer === 2 ? '#ffe9f6' : '#ffffff';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // 雲
+      for (const c of clouds) if (ok(IMG.cloud)) { ctx.globalAlpha = c.alpha; ctx.drawImage(IMG.cloud, c.x, c.y, c.w, c.w * IMG.cloud.naturalHeight / IMG.cloud.naturalWidth); }
+      ctx.globalAlpha = 1;
+      // 流れ星
+      for (const s of streaks) {
+        const a = Math.max(0, 1 - s.life / 1.2);
+        const g = ctx.createLinearGradient(s.x, s.y, s.x + 120, s.y - 64);
+        g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,200,240,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + 120, s.y - 64); ctx.stroke();
+      }
+      // ミニ戦闘
+      for (const b of ebullets) drawImg(IMG.ebullet, b.x, b.y, 14, 0, Math.min(1, 6 - b.life));
+      for (const z of zones) for (const e of z.enemies) {
+        const sq = e.hit > 0 ? 1.12 : 1;
+        drawImg(IMG.enemy, e.x, e.y, 58 * sq, Math.sin(e.phase) * 0.12);
+      }
+      for (const b of shots) drawImg(b.img, b.x, b.y, 20, b.rot);
+      for (const z of zones) {
+        const img = IMG.shooters[z.idx % IMG.shooters.length];
+        drawImg(img, z.sx, z.sy, 92);
+      }
+      for (const p of pops) drawImg(IMG.sparkle, p.x, p.y, p.size, p.life * 6, 1 - p.life / p.max);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!stopSky) { update(calm ? dt * 0.5 : dt); draw(); }
+      requestAnimationFrame(loop);
+    }
+
+    addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
