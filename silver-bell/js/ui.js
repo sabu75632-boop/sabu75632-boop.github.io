@@ -1,0 +1,67 @@
+'use strict';
+// 画面表示・メニュー・入力
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const DIFF = {
+  easy: { name: 'やさしい', hp: .85, dmg: .36, parry: .34, wind: 1.2, gap: 1.4, heal: 55, parryStg: 22, reso: 1.3, brk: 6.5 },
+  normal: { name: 'ふつう', hp: 1, dmg: .64, parry: .25, wind: 1, gap: 1, heal: 45, parryStg: 17, reso: 1, brk: 5 },
+  hard: { name: 'きびしい', hp: 1.15, dmg: 1, parry: .18, wind: .86, gap: .65, heal: 40, parryStg: 15, reso: .9, brk: 4.2 },
+};
+// 相手。src: モデルのデータ(パソコン用 / スマホ用) make: 作る関数
+const FOES = {
+  bell: { btn: '黒鐘の巨人', pre: '大聖堂に棲む', t: '黒鐘の巨人', n: 'レグナート', key: '', who: '巨人', dbg: '#3a3f46' },
+  robo: { btn: '緑鋼の重装機', pre: '吹雪を割って降り立つ', t: '緑鋼の重装機', n: 'ゾルダー', key: '2.', who: '重装機', dbg: '#3f4a3a', src: 'b', make: g => new SB.Boss2(g.scene, g) },
+  sho: { btn: '緋眼の将軍', pre: '緋き剣を従える', t: '緋眼の将軍', n: 'ザイラス', key: '3.', who: '将軍', dbg: '#6a1a26', src: 'c', make: g => new SB.Boss3(g.scene, g) },
+};
+const Store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('silverbell.' + k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('silverbell.' + k, JSON.stringify(v)); } catch (e) {} } };
+const KEYS = [['移動', 'WASD / 矢印', '左スティック'], ['斬る(四十連)', '左クリック / J', 'X'], ['放つ(遠距離三十連)', 'F / 中クリック / I', 'LT'], ['溜め斬り', '右クリック / K を長押し', 'Y を長押し'], ['回避', 'Space', 'A'], ['弾き', 'Shift / L', 'B / RB'], ['回復(三回)', 'E', 'LB'], ['奥義 銀鈴', 'Q', 'RT'], ['一時停止', 'Esc / P', 'START']];
+
+class UI {
+  constructor(g) {
+    this.g = g; const mk = (id) => { const b = $(id); return { hp: b.querySelector('.hp'), lag: b.querySelector('.lag') }; }; this.B = mk('#bossbar'); this.H = mk('#herobar'); this.sg = $('.stg'); this.el = {}; this.last = {};
+    $('#diff').innerHTML = Object.entries(DIFF).map(([k, d]) => `<label>${d.name}<input type="radio" name="diff" id="d-${k}" value="${k}"></label>`).join(''); const dk = Store.get('diff', 'normal'); ($('#d-' + dk) || $('#d-normal')).checked = true; $('#diff').onchange = () => { Store.set('diff', this.diffKey); this.best(); };
+    $('#foe').innerHTML = Object.entries(FOES).map(([k, d]) => `<label>${d.btn}<input type="radio" name="foe" id="e-${k}" value="${k}"></label>`).join(''); ($('#e-' + Store.get('foe', 'bell')) || $('#e-bell')).checked = true; $('#foe').onchange = () => { Store.set('foe', this.foeKey); SB.audio.init(); SB.se.ui(0); g.setFoe(this.foeKey); };
+    $('#keys').innerHTML = KEYS.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join(''); $('#nums').innerHTML = '<span></span>'.repeat(16); this.nums = $$('#nums span').map(e => ({ e, t: 9, p: new V3(), cr: 0 })); this.ni = 0;
+    this.set = Object.assign({ bgm: 70, se: 80, q: 'auto', shake: !matchMedia('(prefers-reduced-motion:reduce)').matches }, Store.get('set', {})); for (const k of ['bgm', 'se', 'q']) $('#v-' + k).value = this.set[k]; $('#v-shake').checked = this.set.shake;
+    $('#set').addEventListener('input', () => { this.set = { bgm: +$('#v-bgm').value, se: +$('#v-se').value, q: $('#v-q').value, shake: $('#v-shake').checked }; Store.set('set', this.set); this.apply(); });
+    for (const d of $$('dialog')) { d.querySelector('.go').onclick = () => { d.close(); SB.se.ui(0); }; d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+    const on = (id, f) => $(id).addEventListener('click', () => { SB.audio.init(); SB.se.ui(1); f(); }); const how = () => $('#how').showModal(), st = () => $('#set').showModal();
+    on('#howbtn', how); on('#setbtn', st); on('#p-how', how); on('#p-set', st); on('#start', () => g.begin()); on('#resume', () => g.pause(false)); on('#p-retry', () => { g.pause(false); g.begin(true); }); on('#p-title', () => { g.pause(false); g.toTitle(); }); on('#retry', () => g.begin(true)); on('#f-title', () => g.toTitle()); on('#again', () => g.begin(true)); on('#r-title', () => g.toTitle()); on('#pausebtn', () => g.pause(true)); on('#skip', () => g.skip()); $('#reso').addEventListener('click', () => g.hero.press('ult')); this.best(); this.input();
+  }
+  get diffKey() { return ($('#diff input:checked') || {}).value || 'normal'; }
+  get foeKey() { return ($('#foe input:checked') || {}).value || 'bell'; }
+  // 相手の名前を画面の各所へ
+  foe(k) { const F = FOES[k]; $('#bname').textContent = F.t + ' ' + F.n; $('#foename').textContent = F.t + ' ' + F.n; $('#c1').textContent = F.t; $('#c0').textContent = F.pre; $('#c2').textContent = F.n; this.last = {}; this.best(); }
+  apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); this.g.quality(this.set.q); }
+  show(id, v = true) { $(id).hidden = !v; }
+  screen(n) { for (const s of ['title', 'pause', 'fail', 'result']) this.show('#' + s, s === n); if (n) { const b = $('#' + n + ' .go'); b && b.focus({ preventScroll: true }); } else $('#view').focus({ preventScroll: true }); }
+  best() { const b = Store.get('best.' + FOES[this.foeKey].key + this.diffKey, null); $('#best').textContent = b ? `最高評価 ${b.r}、最短 ${fmt(b.t)}` : ''; }
+  record(r, t) { const k = 'best.' + FOES[this.g.foe].key + this.g.diffKey, b = Store.get(k, null), o = 'SABC'; Store.set(k, { r: b && o.indexOf(b.r) < o.indexOf(r) ? b.r : r, t: b ? Math.min(b.t, t) : t }); this.best(); return !b || t < b.t; }
+  bar(o, k, id) { k = clamp(k); if (this.last[id] === k) return; this.last[id] = k; o.hp.style.transform = o.lag.style.transform = `scaleX(${k})`; }
+  boss() { const b = this.g.boss; this.bar(this.B, b.hp / b.maxHp, 'b'); const s = b.down ? 1 : b.stg / 100; this.sg.firstChild.style.transform = `scaleX(${s})`; this.sg.classList.toggle('hot', b.down || s > .8); $('#phase').textContent = b.down ? '体勢崩し' : b.phase === 2 ? '第二幕' : '第一幕'; }
+  hud() { const h = this.g.hero; this.bar(this.H, h.hp / h.maxHp, 'h'); const r = h.reso / 100; if (this.last.r !== r) { this.last.r = r; const f = $('#resofill'); f.setAttribute('y', 68 - 62 * r); $('#reso').classList.toggle('full', r >= 1); } if (this.last.heals !== h.heals) { this.last.heals = h.heals; $('#heals').innerHTML = [0, 1, 2].map(i => `<i${i < h.heals ? '' : ' class="off"'}></i>`).join(''); } }
+  combo(n) { const c = $('#combo'); this.cn = n; c.hidden = n < 3 && !this.hn; c.classList.toggle('idle', n < 3); if (n >= 3) { c.firstChild.textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+  chain(n, N = 99, cf = 0) { const c = $('#chain'); if (!c) return; this.hn = n; const cb = $('#combo'); cb.hidden = !(this.cn >= 3) && !n; cb.classList.toggle('act', N < 99); if (N >= 99) $('#fin').className = ''; const F = SB.FAR.length; $('#nx').textContent = n >= F ? `斬る${n + 1}・放つ${cf + 1}` : `次は${n + 1}手目`; if (!c.childNodes.length) for (let i = 0; i < SB.CHAIN.length; i++) { if (i % 20 === 0) c.append(document.createElement('div')); c.lastChild.append(document.createElement('u')); } c.querySelectorAll('u').forEach((u, i) => { u.className = (i < N ? i === N - 1 ? 'e ' : '' : 'x ') + (SB.KNOT.includes(i + 1) ? 'k ' : '') + (i < n ? 'on' : ''); }); }
+  fin(t, big) { const c = $('#fin'); c.textContent = t; c.className = ''; void c.offsetWidth; c.className = big ? 'on big' : 'on'; }
+  call(t, sil, d = 1.1) { const c = $('#call'); c.textContent = t; c.className = ''; c.style.setProperty('--d', d + 's'); void c.offsetWidth; c.className = 'on' + (sil ? ' sil' : ''); }
+  nudge(k) { const e = $(k === 'reso' ? '#reso' : '#heals'); e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); SB.se.ui(0); }
+  num(p, v, cr) { const n = this.nums[this.ni++ % 16]; n.t = 0; n.p.copy(p); n.p.y += .5; n.dx = rnd(-46, 46); n.e.textContent = v; n.e.className = cr || v > 60 ? 'cr' : ''; }
+  update(dt, cam, w, h) { const v = _v; for (const n of this.nums) { if (n.t > .8) { if (n.on) { n.on = false; n.e.style.opacity = 0; } continue; } n.on = true; n.t += dt; v.copy(n.p).project(cam); if (v.z > 1) { n.e.style.opacity = 0; continue; } const k = n.t / .8, y = -70 * Ease.out(k); n.e.style.transform = `translate(${((v.x * .5 + .5) * w + n.dx * Ease.out(k)) | 0}px,${((-v.y * .5 + .5) * h + y) | 0}px) scale(${(1.5 - .5 * Ease.out(clamp(k * 4))).toFixed(2)})`; n.e.style.opacity = 1 - smooth(.6, 1, k); } }
+  // ── 入力 ──
+  input() {
+    const g = this.g, I = g.input = { x: 0, y: 0, heavy: false }, K = new Set(), act = { KeyJ: 'atk', KeyF: 'shot', KeyI: 'shot', KeyK: 'heavy', Space: 'dodge', ShiftLeft: 'ring', ShiftRight: 'ring', KeyL: 'ring', KeyE: 'heal', KeyH: 'heal', KeyQ: 'ult', KeyU: 'ult' }, move = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+    let kh = false, mh = false, th = false, ph = false, sx = 0, sy = 0; const sync = () => { I.heavy = kh || mh || th || ph; }; const press = a => { if (g.canControl) g.hero.press(a); };
+    addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; const playing = g.state === 'battle' || g.state === 'ult' || g.state === 'cut'; if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && (playing || g.paused)) { g.pause(!g.paused); e.preventDefault(); return; } if (!playing || g.paused) return; if (move[e.code] || act[e.code]) e.preventDefault(); if (e.repeat) return; K.add(e.code); if (g.state === 'cut' && (e.code === 'Space' || e.code === 'Enter')) { g.skip(); return; } const a = act[e.code]; if (a) { if (a === 'heavy') { kh = true; sync(); } press(a); } });
+    addEventListener('keyup', e => { K.delete(e.code); if (e.code === 'KeyK') { kh = false; sync(); } }); const clear = () => { K.clear(); kh = mh = th = ph = false; sx = sy = 0; sync(); }; addEventListener('blur', () => { clear(); if (g.state === 'battle') g.pause(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); if (g.state === 'battle') g.pause(true); } });
+    const cv = $('#view'); cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; cv.focus({ preventScroll: true }); if (e.button === 0) press('atk'); if (e.button === 1) press('shot'); if (e.button === 2) { mh = true; sync(); press('heavy'); } }); addEventListener('pointerup', e => { if (e.button === 2) { mh = false; sync(); } }); addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+    // タッチ
+    const st = $('#stick'), kn = st.firstElementChild; let sid = null; const mv = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sx = x; sy = -y; kn.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; st.addEventListener('pointerdown', e => { sid = e.pointerId; st.setPointerCapture(sid); mv(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); }); const end = () => { sid = null; sx = sy = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+    for (const b of $$('#btns button')) { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (a === 'heavy') { th = true; sync(); } press(a); }); const up = () => { b.classList.remove('on'); if (a === 'heavy') { th = false; sync(); } }; for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, up); }
+    const touch = () => { if (this.tc) return; this.tc = true; document.body.classList.add('tc'); this.show('#touch', g.state === 'battle'); }; if (matchMedia('(pointer:coarse)').matches) touch(); addEventListener('touchstart', touch, { once: true, passive: true });
+    let pb = []; this.poll = () => { let x = sx, y = sy; for (const k of K) if (move[k]) { x += move[k][0]; y += move[k][1]; } const p = pads().find(p => p && p.connected); if (p) { const ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.hypot(ax, ay) > .22) { x += ax; y -= ay; } const now = p.buttons.map(b => b.pressed), hit = i => now[i] && !pb[i]; const m = { 0: 'dodge', 1: 'ring', 2: 'atk', 3: 'heavy', 4: 'heal', 5: 'ring', 6: 'shot', 7: 'ult' }; for (const i in m) if (hit(i)) press(m[i]); ph = !!now[3]; sync(); if (hit(9) && (g.state === 'battle' || g.paused)) g.pause(!g.paused); if (g.state === 'cut' && hit(0)) g.skip(); if ((g.state === 'title' || g.paused || g.state === 'result' || g.state === 'dead') && hit(0)) { const b = document.activeElement; if (b && b.click) b.click(); } pb = now; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.x = x; I.y = y; }; this.clearInput = clear;
+  }
+}
+let padOk = !!navigator.getGamepads; const pads = () => { if (!padOk) return []; try { return [...navigator.getGamepads()]; } catch (e) { padOk = false; return []; } }; // 埋め込み先で許可されない場合がある
+const _v = new V3(); const fmt = t => `${t / 60 | 0}分${String(Math.floor(t % 60)).padStart(2, '0')}秒`;
+SB.UI = UI; SB.DIFF = DIFF; SB.FOES = FOES; SB.fmt = fmt; SB.$ = $;
+}
