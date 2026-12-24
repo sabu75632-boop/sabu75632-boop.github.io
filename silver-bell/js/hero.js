@@ -274,12 +274,12 @@ class Hero {
   }
   go(s, o = {}) {
     if (this.state === 'atk' && s !== 'atk' && this.pk) { const A = ATK[this.atk]; if (A && A.i !== undefined && this.t < A.hit[0][0] && this.g.shots.relN === this.pk[2]) { [this.ch, this.cf] = this.pk; this.chT = Math.max(this.chT, .01); } this.pk = null; } // 当たる前(玉を放つ前)に中断した手は、次にもう一度出す
-    this.state = s; this.t = 0; this.xl = 0; this.ph = 0; this.track = null; this.map = null; this.hitDone = {}; this.trailOn = false; this.slammed = false; this.swung = false; this.lunged = 0; this.rPend = true; this.rD = clamp((o.bl === undefined ? .1 : o.bl) * 1.6, .1, .3);
+    this.state = s; this.t = 0; this.idT = 0; this.xl = 0; this.ph = 0; this.track = null; this.map = null; this.hitDone = {}; this.trailOn = false; this.slammed = false; this.swung = false; this.lunged = 0; this.rPend = true; this.rD = clamp((o.bl === undefined ? .1 : o.bl) * 1.6, .1, .3);
     this.ei = 0; this.cur.spin = 0; this.cur.lean = (this.cur.lean || 0) - 360 * Math.round((this.cur.lean || 0) / 360); if ((this.ly0 || 0) > .4) this.rD = Math.max(this.rD, .22); if (o.keys) { const own = s === 'atk' || s === 'ult', Z = own ? null : { lift: 0, roll: 0, lean: 0 }, f = [{ t: 0, ...(o.from || this.cur), ...Z }]; o.keys.forEach((k, i) => f.push({ ...f[f.length - 1], ...(i || own ? null : { fly: 0, fry: 0, hr: 0, gx: BASE.gx, gz: 0 }), ...k })); { const a = f[0], b = f[1]; a.wy += 360 * Math.round((b.wy - a.wy) / 360); } if (s === 'atk' && f[0].t === 0 && (f[1].lift || 0) - (f[0].lift || 0) > .8) f[0].t = this.t = -.10; this.track = f; } if (o.clip) this.map = o.clip; this.rig.snapshot(o.bl === undefined ? .1 : o.bl);
   }
   sample(tr, t, base = BASE) { const o = {}; for (const n in base) o[n] = curve(tr, n, t + (LAG[n] || 0)); return o; }
   toBoss() { const b = this.g.boss; return Math.atan2(b.pos.x - this.pos.x, b.pos.z - this.pos.z); }
-  press(a) { this.buf = { a, t: this.g.time }; }
+  press(a) { this.buf = { a, t: this.g.time }; SB.hush('idle'); }
   tryBuf() {
     if (!this.buf) return false; if (this.g.time - this.buf.t > .3) { this.buf = null; return false; }
     const a = this.buf.a, s = this.state, A = ATK[this.atk], inAtk = s === 'atk'; const free = s === 'free' || s === 'charge', can = free || inAtk && this.t > A.can || s === 'ring' && (this.t > .34 || this.parried) || s === 'dodge' && this.t > .30 || s === 'hurt' && this.t > .3 || s === 'heal' && this.t > .62, early = inAtk && (A.far && !A.big || this.t < A.sw || this.t > A.hit[A.tl ? 0 : A.hit.length - 1][1] + .01);
@@ -290,7 +290,7 @@ class Hero {
     const ok = free || inAtk && this.t > A.next || s === 'dodge' && this.t > .26 || s === 'ring' && (this.t > .3 || this.parried && this.t > .05);
     if (a === 'atk' && this.g.canPierce && (ok || can || early)) { this.buf = null; this.g.startPierce(); return true; }
     if ((a === 'atk' || a === 'shot') && ok) { this.buf = null; const far = a === 'shot', L = far ? SB.FAR : SB.CHAIN, own = far && this.ch >= L.length, i = own ? this.cf : this.ch; this.pk = [this.ch, this.cf, this.g.shots.relN]; if (far) this.cf = (i + 1) % L.length; if (!own) this.ch = (i + 1) % SB.CHAIN.length; this.chT = 1.15; this.attack(L[i]); return true; } // 止めても、回避や被弾をはさんでも続きから。31手目以降は斬るだけなので、放つは自分の続き(cf)を使い、斬るの続きは残す
-    if (a === 'heavy' && ok) { this.buf = null; if (this.counter > 0) { this.counter = 0; if (this.g.time - this.g.cinT > 8) this.g.cutIn('h2'); else this.g.ui.call('反撃'); this.attack('h2'); } else { this.go('charge', { bl: .12 }); this.lv = 0; } return true; }
+    if (a === 'heavy' && ok) { this.buf = null; if (this.counter > 0) { this.counter = 0; SB.say('counter'); if (this.g.time - this.g.cinT > 8) this.g.cutIn('h2'); else this.g.ui.call('反撃'); this.attack('h2'); } else { this.go('charge', { bl: .12 }); this.lv = 0; } return true; }
     return false;
   }
   attack(n) { const A = ATK[n]; this.atk = n; this.go('atk', { keys: A.keys, clip: A.clip, bl: A.bl, from: A.keys && (n === 'h1' || n === 'h2') ? POSE.charge : null }); if (this.near(A.far ? 60 : 11)) this.face = this.toBoss(); }
@@ -313,7 +313,7 @@ class Hero {
     const g = this.g; if (this.dead || g.state !== 'battle') return 'none';
     if (this.state === 'ring' && this.t < g.diff.parry && !d.noParry) { this.doParry(d); return 'parry'; }
     if (this.iframe) { if (this.state === 'dodge' && !this.just && this.t < .26) { this.just = true; g.justDodge(); } return 'dodge'; }
-    const dmg = Math.round(d.dmg * g.diff.dmg); this.hp = Math.max(0, this.hp - dmg); g.stats.hits++; g.stats.taken += dmg; this.combo = 0; this.chT = .01; g.ui.combo(0); SB.se.hurt(); g.shake(.55 + dmg * .012); g.post.u.ab.value = .05; g.hurtK = 1; g.stop(.09);
+    const dmg = Math.round(d.dmg * g.diff.dmg); this.hp = Math.max(0, this.hp - dmg); g.stats.hits++; g.stats.taken += dmg; this.combo = 0; this.chT = .01; g.ui.combo(0); SB.se.hurt(); if (this.hp > 0) SB.say('hurt'); g.shake(.55 + dmg * .012); g.post.u.ab.value = .05; g.hurtK = 1; g.stop(.09);
     const from = d.from || g.boss.pos; _a.set(this.pos.x - from.x, 0, this.pos.z - from.z); if (_a.lengthSq() < .01) _a.set(0, 0, 1); _a.normalize(); this.kb.copy(_a).multiplyScalar(d.knock || 9); this.face = Math.atan2(-_a.x, -_a.z);
     g.fx.emit({ p: X(this.pos.x, 1.1, this.pos.z), n: 18, c: ['#ff5a2a', '#ffd0a0', '#ffffff'], k: 2.4, v: [3, 9], L: [.15, .45], s: [.05, .1], T: T.SPARK, st: .04, g: 10 }); g.fx.petals(X(this.pos.x, 1.1, this.pos.z), 10, 6);
     if (this.hp <= 0) { this.dead = true; this.go('dead', { keys: KEYS.dead, bl: .15 }); g.onDeath(); return 'hit'; }
@@ -324,15 +324,15 @@ class Hero {
     const p = X(this.pos.x + Math.sin(this.face) * .6, 1.3, this.pos.z + Math.cos(this.face) * .6); g.impact(.85, .05); g.glare(1.5); g.fx.lines = 1; g.fx.linesC.set('#ffe0ea'); g.fx.sphere(p, 4.6, '#ffe0ea', .45, 1.2); g.fx.shock(p, 11, .05, .55); g.fx.burst(p, 4.4, '#ff8fb2', .34, 1); g.fx.wave({ p: this.pos, r0: .6, speed: 28, max: 13, w: .5, c: '#ffb0c8', k: 1.6, wall: 1.1 }); g.fx.light(p, '#ffd9e4', 40, .3); g.fx.slash(p, { r: 3.4, a: .5, dur: .26, c: '#ff8fb2' }); g.fx.slash(p, { r: 3.0, a: 2.2, dur: .3, c: '#ffc4d8', delay: .04 }); g.fx.arc(X(this.pos.x, 1.2, this.pos.z), this.face, { r: 3.4, span: 6.25, tilt: .22, dur: .42, c: '#ff8fb2', k: .9 });
     for (let i = 0; i < 6; i++) { const a = this.face + rnd(-1.5, 1.5), q = rnd(3, 6); g.fx.bolt(p, X(p.x + Math.sin(a) * q, rnd(.1, 4), p.z + Math.cos(a) * q), { c: '#ff8fb2', w: .10, dur: rnd(.16, .3), delay: rnd(.06) }); }
     g.fx.sparks(p, 60, { v: [6, 20], c: ['#ffffff', '#ffd0dd', '#ffd9a0'], L: [.25, .8], s: [.06, .14] }); g.fx.emit({ p, n: 1, c: '#fff', k: 1.8, L: [.16, .16], s: [1.7, 1.7], e: .2, T: T.STAR }); g.fx.petals(p, 34, 11); g.fx.swirl(this.pos, 1.8, 18, 8, 3);
-    if (!d.noStg) g.boss.stagger(g.diff.parryStg); g.ui.call('弾き', 1); if (d.onParry) d.onParry();
+    if (!d.noStg) g.boss.stagger(g.diff.parryStg); g.ui.call('弾き', 1); SB.say('parry'); if (d.onParry) d.onParry();
   }
-  addReso(v) { const o = this.reso; this.reso = Math.min(100, this.reso + v); if (o < 100 && this.reso >= 100) { this.g.ui.call('銀鈴、満ちる', 1); SB.se.charge(2); } }
+  addReso(v) { const o = this.reso; this.reso = Math.min(100, this.reso + v); if (o < 100 && this.reso >= 100) { this.g.ui.call('銀鈴、満ちる', 1); SB.se.charge(2); SB.say('full'); } }
   update(dt) {
     const g = this.g, I = g.input, F = g.fx; this.t += dt; this.inv = Math.max(0, this.inv - dt); this.counter = Math.max(0, this.counter - dt); this.comboT -= dt; if (this.comboT <= 0 && this.combo) { this.combo = 0; g.ui.combo(0); }
     const mv = g.canControl ? g.moveVec() : X(); if (g.canControl) this.tryBuf(); const st = this.state, want = X(), R = this.rig; let tp = null, rate = 14, lift = 0;
     if (st === 'free' || st === 'charge') { if (this.chT > 0 && (this.chT -= dt) <= 0) g.ui.chain(this.ch, 99, this.cf); }
     if (st === 'free') {
-      const sp = Math.min(1, mv.length()); if (sp > .08) { want.copy(mv).normalize().multiplyScalar(7.4 * sp); this.face += angDiff(this.face, Math.atan2(mv.x, mv.z)) * (1 - Math.exp(-16 * dt)); } else if (this.near(18) && g.state === 'battle') this.face += angDiff(this.face, this.toBoss()) * (1 - Math.exp(-9 * dt));
+      const sp = Math.min(1, mv.length()); if (this.hp < 30) { if (!this.vl && SB.say('low')) this.vl = 1; } else if (this.hp > 45) this.vl = 0; if (sp > .08) { if (this.idT) SB.hush('idle'); this.idT = 0; } else if (g.state === 'battle' && (this.idT += dt) > 10) { this.idT = .01; SB.say('idle'); } if (sp > .08) { want.copy(mv).normalize().multiplyScalar(7.4 * sp); this.face += angDiff(this.face, Math.atan2(mv.x, mv.z)) * (1 - Math.exp(-16 * dt)); } else if (this.near(18) && g.state === 'battle') this.face += angDiff(this.face, this.toBoss()) * (1 - Math.exp(-9 * dt));
       this.vel.lerp(want, 1 - Math.exp(-(sp > .08 ? 15 : 12) * dt)); this.loco(dt);
     } else if (st === 'charge') {
       if (g.canControl && !I.heavy) { this.power = [.62, 1, 1][this.lv]; this.attack(this.lv >= 2 ? 'h2' : 'h1'); }
@@ -345,7 +345,7 @@ class Hero {
       if (A.sd) for (const [a, b, m] of A.sd) if (this.t > a && this.t < b) { const v = m / (b - a) * dt; this.pos.x += Math.cos(this.face) * v; this.pos.z -= Math.sin(this.face) * v; }
       if (A.lift) { const k = clamp((this.t - A.lift[0]) / (A.lift[1] - A.lift[0])); lift = A.lift[2] * Math.sin(Math.pow(k, .75) * Math.PI); }
       if (A.tl) while (this.ei < A.tl.length && this.t >= A.tl[this.ei][0]) A.tl[this.ei++][1](this, g, F, (A.far ? SB.FC : TC)[this.tier]); if (A.fr) A.fr(this, g, F, dt);
-      if (!this.swung && this.t > A.sw) { this.swung = true; if (A.i !== undefined) { g.ui.chain(A.i + 1, (A.far ? SB.FAR : SB.CHAIN).length); if (A.name || A.name2) g.ui.fin(A.name || A.name2, !!A.name); } if (!A.tl) { SB.se.swing(A.big ? 1 : 0); if (this.atk === 'l3') setTimeout(() => SB.se.swing(0), 150); this.flourish(A); } }
+      if (!this.swung && this.t > A.sw) { this.swung = true; if (SB.voice) SB.voice.swing(A, A.i, A.far ? SB.FAR : SB.CHAIN); if (A.i !== undefined) { g.ui.chain(A.i + 1, (A.far ? SB.FAR : SB.CHAIN).length); if (A.name || A.name2) g.ui.fin(A.name || A.name2, !!A.name); } if (!A.tl) { SB.se.swing(A.big ? 1 : 0); if (this.atk === 'l3') setTimeout(() => SB.se.swing(0), 150); this.flourish(A); } }
       if (this.atk === 'l20' && this.t > .26 && this.t < .97) { const k = smooth(.26, .62, this.t); F.blade(this.baseW, _a.copy(this.tipW).sub(this.baseW).normalize(), 1.4 + 8.6 * k, .34 + .75 * k, k, TC[Math.max(1, this.tier)][0]); if (this.t < .8) { F.swirl(X(this.pos.x, (this.ly0 || 0), this.pos.z), 1.7, 2, 9, 3); F.sparks(this.tipW, 3, { v: [2, 8], c: ['#ffffff', '#ffd9a0'] }); } }
       this.trailOn = !A.nt && A.hit.some(h => this.t > h[0] - .05 && this.t < h[1] + .04); if (this.trailOn) { F.petals(this.tipW, 1.8, 3.5, .3); F.sparks(this.tipW, 1.6 + this.tier, { v: [1, 5], c: [TC[this.tier][0], TC[this.tier][1], '#ffffff'], L: [.2, .5], s: [.04, .1], g: 5 }); if (A.big || A.gh) { this.gt = (this.gt || 0) + dt; if (this.gt > (A.gh || .05)) { this.gt = 0; this.ghost(); } } }
       if (A.gh && A.nt && this.t > A.hit[0][0] - .05 && this.t < A.hit[0][1]) { this.gt = (this.gt || 0) + dt; if (this.gt > A.gh) { this.gt = 0; this.ghost(); } }
@@ -355,8 +355,8 @@ class Hero {
     } else if (st === 'dodge') {
       const k = clamp(this.t / .34), v = lerp(16.5, 4, k * k) * (this.t > .34 ? Math.exp(-(this.t - .34) * 14) : 1); this.vel.copy(this.dd).multiplyScalar(v); this.gt += dt; if (this.gt > .045 && this.t < .30) { this.gt = 0; this.ghost(); } if (this.t < .3) F.petals(X(this.pos.x, .8, this.pos.z), .7, 1.2, .5); if (this.t > .44) this.go('free', { bl: .14 });
     } else if (st === 'ring') { this.vel.multiplyScalar(Math.exp(-14 * dt)); if (this.t > (this.parried ? .34 : .5)) this.go('free', { bl: .16 }); }
-    else if (st === 'heal') { this.vel.multiplyScalar(Math.exp(-10 * dt)); if (this.t > .48 && !this.hitDone.h) { this.hitDone.h = 1; this.heals--; this.hp = Math.min(this.maxHp, this.hp + g.diff.heal); SB.se.heal(); const p = X(this.pos.x, 1.2, this.pos.z); F.sphere(p, 2, '#ffe9c4', .5, 1.4); F.emit({ p, n: 22, j: .7, c: ['#ffe9c4', '#fff8ea', '#ffd0dd'], k: 2.0, v: [.3, 1.4], rise: 2.4, L: [.6, 1.3], s: [.08, .2], T: T.STAR }); F.light(p, '#ffe2b8', 14, .6); F.pillar(this.pos, { r: 1.1, h: 4.5, c: '#ffd9a8', dur: .8, k: .5 }); F.swirl(this.pos, 1.2, 14, 4, 3); g.ui.hud(); } if (this.t > .85) this.go('free', { bl: .18 }); }
-    else if (st === 'hurt' || st === 'down') { this.vel.copy(this.kb); this.kb.multiplyScalar(Math.exp(-5.5 * dt)); if (this.t > (st === 'down' ? 1.4 : .44)) this.go('free', { bl: .16 }); if (st === 'down' && this.t > .42 && !this.hitDone.d) { this.hitDone.d = 1; F.snowBurst(this.pos, .5, 12, 5); SB.audio.play('taiko', { gain: .5 }); } }
+    else if (st === 'heal') { this.vel.multiplyScalar(Math.exp(-10 * dt)); if (this.t > .48 && !this.hitDone.h) { this.hitDone.h = 1; this.heals--; this.hp = Math.min(this.maxHp, this.hp + g.diff.heal); SB.se.heal(); SB.say('heal'); const p = X(this.pos.x, 1.2, this.pos.z); F.sphere(p, 2, '#ffe9c4', .5, 1.4); F.emit({ p, n: 22, j: .7, c: ['#ffe9c4', '#fff8ea', '#ffd0dd'], k: 2.0, v: [.3, 1.4], rise: 2.4, L: [.6, 1.3], s: [.08, .2], T: T.STAR }); F.light(p, '#ffe2b8', 14, .6); F.pillar(this.pos, { r: 1.1, h: 4.5, c: '#ffd9a8', dur: .8, k: .5 }); F.swirl(this.pos, 1.2, 14, 4, 3); g.ui.hud(); } if (this.t > .85) this.go('free', { bl: .18 }); }
+    else if (st === 'hurt' || st === 'down') { this.vel.copy(this.kb); this.kb.multiplyScalar(Math.exp(-5.5 * dt)); if (this.t > (st === 'down' ? 1.4 : .44)) this.go('free', { bl: .16 }); if (st === 'down' && this.t > .42 && !this.hitDone.d) { this.hitDone.d = 1; if (this.hp < 30) { if (SB.say('low', { wait: .3 })) this.vl = 1; } else SB.say('down', { wait: .3 }); F.snowBurst(this.pos, .5, 12, 5); SB.audio.play('taiko', { gain: .5 }); } }
     else if (st === 'dead') this.vel.copy(this.kb.multiplyScalar(Math.exp(-6 * dt)));
     else if (st === 'ult') this.vel.set(0, 0, 0);
     else if (st === 'scene') { this.vel.copy(this.sceneVel || X()); if (this.vel.lengthSq() > .1) this.face = Math.atan2(this.vel.x, this.vel.z); this.loco(dt); }

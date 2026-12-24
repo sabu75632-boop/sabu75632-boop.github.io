@@ -22,8 +22,8 @@ class UI {
     $('#diff').innerHTML = Object.entries(DIFF).map(([k, d]) => `<label>${d.name}<input type="radio" name="diff" id="d-${k}" value="${k}"></label>`).join(''); const dk = Store.get('diff', 'normal'); ($('#d-' + dk) || $('#d-normal')).checked = true; $('#diff').onchange = () => { Store.set('diff', this.diffKey); this.best(); };
     $('#foe').innerHTML = Object.entries(FOES).map(([k, d]) => `<label>${d.btn}<input type="radio" name="foe" id="e-${k}" value="${k}"></label>`).join(''); ($('#e-' + Store.get('foe', 'bell')) || $('#e-bell')).checked = true; $('#foe').onchange = () => { Store.set('foe', this.foeKey); SB.audio.init(); SB.se.ui(0); g.setFoe(this.foeKey); };
     $('#keys').innerHTML = KEYS.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join(''); $('#nums').innerHTML = '<span></span>'.repeat(16); this.nums = $$('#nums span').map(e => ({ e, t: 9, p: new V3(), cr: 0 })); this.ni = 0;
-    this.set = Object.assign({ bgm: 70, se: 80, q: 'auto', shake: !matchMedia('(prefers-reduced-motion:reduce)').matches }, Store.get('set', {})); for (const k of ['bgm', 'se', 'q']) $('#v-' + k).value = this.set[k]; $('#v-shake').checked = this.set.shake;
-    $('#set').addEventListener('input', () => { this.set = { bgm: +$('#v-bgm').value, se: +$('#v-se').value, q: $('#v-q').value, shake: $('#v-shake').checked }; Store.set('set', this.set); this.apply(); });
+    this.set = Object.assign({ bgm: 70, se: 80, vo: 80, q: 'auto', shake: !matchMedia('(prefers-reduced-motion:reduce)').matches }, Store.get('set', {})); for (const k of ['bgm', 'se', 'vo', 'q']) $('#v-' + k).value = this.set[k]; $('#v-shake').checked = this.set.shake;
+    $('#set').addEventListener('input', () => { this.set = { bgm: +$('#v-bgm').value, se: +$('#v-se').value, vo: +$('#v-vo').value, q: $('#v-q').value, shake: $('#v-shake').checked }; Store.set('set', this.set); this.apply(); });
     for (const d of $$('dialog')) { d.querySelector('.go').onclick = () => { d.close(); SB.se.ui(0); }; d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
     const on = (id, f) => $(id).addEventListener('click', () => { SB.audio.init(); SB.se.ui(1); f(); }); const how = () => $('#how').showModal(), st = () => $('#set').showModal();
     on('#howbtn', how); on('#setbtn', st); on('#p-how', how); on('#p-set', st); on('#start', () => g.begin()); on('#resume', () => g.pause(false)); on('#p-retry', () => { g.pause(false); g.begin(true); }); on('#p-title', () => { g.pause(false); g.toTitle(); }); on('#retry', () => g.begin(true)); on('#f-title', () => g.toTitle()); on('#again', () => g.begin(true)); on('#r-title', () => g.toTitle()); on('#pausebtn', () => g.pause(true)); on('#skip', () => g.skip()); $('#reso').addEventListener('click', () => g.hero.press('ult')); this.best(); this.input();
@@ -32,7 +32,7 @@ class UI {
   get foeKey() { return ($('#foe input:checked') || {}).value || 'bell'; }
   // 相手の名前を画面の各所へ
   foe(k) { const F = FOES[k]; $('#bname').textContent = F.t + ' ' + F.n; $('#foename').textContent = F.t + ' ' + F.n; $('#c1').textContent = F.t; $('#c0').textContent = F.pre; $('#c2').textContent = F.n; this.last = {}; this.best(); }
-  apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); this.g.quality(this.set.q); }
+  apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); if (SB.voice) { SB.voice.vol = this.set.vo / 100; SB.voice.setVol(); } this.g.quality(this.set.q); }
   show(id, v = true) { $(id).hidden = !v; }
   screen(n) { for (const s of ['title', 'pause', 'fail', 'result']) this.show('#' + s, s === n); if (n) { const b = $('#' + n + ' .go'); b && b.focus({ preventScroll: true }); } else $('#view').focus({ preventScroll: true }); }
   best() { const b = Store.get('best.' + FOES[this.foeKey].key + this.diffKey, null); $('#best').textContent = b ? `最高評価 ${b.r}、最短 ${fmt(b.t)}` : ''; }

@@ -11,4 +11,6 @@ SB.pack = (() => {
 })();
 SB.heroReady = (async () => { await SB.pack('a'); if (!SB.heroData || !SB.heroBin || !SB.heroTex) throw new Error('主人公のデータが欠けています'); return SB.heroKind = 'lo'; })();
 SB.loadFoe = F => SB.pack(F.src);
+// 声は、ゲームの準備が終わったあとに裏で先読みする(読めなくても声なしで遊べる)
+addEventListener('load', () => SB.heroReady.then(() => SB.voice.load()).catch(() => {}));
 SB.heroReady.catch(() => {}); // 失敗は起動処理が受け取り、画面に知らせる

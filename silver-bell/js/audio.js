@@ -73,7 +73,7 @@ const Audio = SB.audio = {
     this.bgmV = ctx.createGain(); this.bgm.connect(this.duck); this.duck.connect(this.bgmV); this.bgmV.connect(comp); this.se.connect(comp);
     this.bgmR = ctx.createGain(); this.bgmR.gain.value = .55; this.bgmR.connect(this.duckR = ctx.createGain()); this.duckR.connect(rev);
     this.seR = ctx.createGain(); this.seR.gain.value = .6; this.seR.connect(rev);
-    this.setVol();
+    this.setVol(); if (SB.voice) SB.voice.boot();
     const jobs = {
       hand: () => Synth.buf(ctx, 2.6, 2, Synth.hand(mtof(84))),
       handL: () => Synth.buf(ctx, 3.2, 2, Synth.hand(mtof(72))),
@@ -131,6 +131,9 @@ const Audio = SB.audio = {
   },
   duckTo(f, t = .1) { if (this.ctx) this.duck.frequency.setTargetAtTime(f, this.ctx.currentTime, t); },
 };
+
+// 主人公の声(voice.js があるときだけ鳴る)。言えたら true
+SB.say = (q, o) => !!SB.voice && SB.voice.say(q, o); SB.hush = q => { if (SB.voice) SB.voice.hush(q); };
 
 const SE = SB.se = {
   swing(h = 0) { const n = this.sn = (this.sn || 0) + 1; if (h) { Audio.play('slashH', { gain: 1.25, rate: rnd(.94, 1.05), rev: 1.25 }); Audio.play('noise', { f: 500, f2: 2400, ft: 'bandpass', q: 1.1, dur: .24, gain: .4, att: .03, rev: .3 }); } else Audio.play('slash' + n % 3, { gain: .95, rate: rnd(.93, 1.09), rev: 1.15, pan: n % 2 ? .22 : -.22 }); },
