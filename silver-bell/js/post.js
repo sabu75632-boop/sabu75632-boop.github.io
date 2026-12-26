@@ -1,6 +1,8 @@
 'use strict';
 // HDR 描画 → ブルーム → 光芒 → 合成(トーンマップ・色調・レンズ演出)
 {
+// 消えている灯りと、届かない所の灯りは計算を飛ばす(絵は変わらない)
+{ const C = THREE.ShaderChunk, a = C.lights_fragment_begin; if (a && !/directLight\.visible \) RE_Direct/.test(a)) C.lights_fragment_begin = a.replace(/(getPointLightInfo\([^;]*;[\s\S]*?)RE_Direct\(/, '$1if ( directLight.visible ) RE_Direct('); }
 const VS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 quad.frustumCulled = false;

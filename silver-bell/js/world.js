@@ -86,7 +86,7 @@ class World {
         // 夜明け
         c=mix(c,mix(vec3(.95,.72,.55),vec3(.22,.42,.45),smoothstep(0.,.5,y))+vec3(.9,.8,.6)*st*.4,dawn*.8);
         gl_FragColor=vec4(c,1.);}` });
-    const s = this.skyM = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); s.frustumCulled = false; s.renderOrder = -10; this.scene.add(s);
+    const s = this.skyM = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); s.frustumCulled = false; s.renderOrder = 1e4; /* 空は最後に。隠れる所を塗らずに済む */ this.scene.add(s);
   }
   lights() {
     const d = this.sun = new THREE.DirectionalLight(PAL.moon[0].clone(), 3.4); d.position.copy(MOON).multiplyScalar(60);
