@@ -55,7 +55,9 @@ const Synth = {
 
 const Audio = SB.audio = {
   ctx: null, ready: false, vol: { bgm: .7, se: .8 }, b: {}, chord: [55, 58, 62], fallback: 0,
-  async init() {
+  // 音の準備に失敗しても、ゲームは音なしで続ける
+  async init() { try { await this.open(); } catch (e) { console.warn('音なしで続けます', e); this.ctx = null; this.ready = false; } },
+  async open() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const ctx = this.ctx = new C({ latencyHint: 'interactive' });
@@ -65,8 +67,8 @@ const Audio = SB.audio = {
     const master = this.master = ctx.createGain(); master.gain.value = .9; // 最後に天井を置き、音割れを防ぐ
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09; comp.connect(master); master.connect(lim); const out = ctx.createGain(); out.gain.value = .93; lim.connect(out); out.connect(ctx.destination);
     // 大聖堂の残響
-    const ir = ctx.createBuffer(2, SR * 3.4 | 0, SR);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c), l = new LP(5200); for (let i = 0; i < d.length; i++) { const t = i / SR; if (i % 512 === 0) l.set(5200 * Math.exp(-t * 1.1) + 500); d[i] = l.p((Math.random() * 2 - 1)) * Math.exp(-t * 2.1) * (t < .012 ? t / .012 : 1); } }
+    const HR = ctx.sampleRate, ir = ctx.createBuffer(2, HR * 3.4 | 0, HR); /* 残響は、機器と同じ細かさでないとエラーになる(44.1kHz以外の機器が多い) */
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c), l = new LP(5200); for (let i = 0; i < d.length; i++) { const t = i / HR; if (i % 512 === 0) l.set((5200 * Math.exp(-t * 1.1) + 500) * SR / HR); d[i] = l.p((Math.random() * 2 - 1)) * Math.exp(-t * 2.1) * (t < .012 ? t / .012 : 1); } }
     const rev = ctx.createConvolver(); rev.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 1.15; rev.connect(rg); rg.connect(comp);
     this.duck = ctx.createBiquadFilter(); this.duck.type = 'lowpass'; this.duck.frequency.value = 20000; this.duck.Q.value = .4;
     this.bgm = ctx.createGain(); this.se = ctx.createGain();
