@@ -108,7 +108,7 @@ body.tc #side kbd,body.tc .pc kbd,body.tc .ar:not(.ogi) kbd{display:none}
   <p class="warn">光が激しく明滅する場面があります。苦手な方は、設定で「画面の揺れと閃光」を切ってください。</p>
 </section>
 <dialog id="how"><h2>操作方法</h2><div class="cols"><table><thead><tr><th>動作</th><th>キーとマウス</th><th>パッド</th></tr></thead><tbody id="keys"></tbody></table><div class="tips"><p><b>通常攻撃を当てると気力が戻ります。</b>気力で技を出し、通常攻撃から技へ、技から技へとつなげます。</p><p><b>技は四種類</b>。技のボタンを押すときの向きで変わります(何も押さない、上、左右、下)。</p><p><b>菱形の印</b>は連携できる残りの数です。手を止めると戻ります。</p><p><b>赤い予兆が満ちる瞬間</b>に攻撃が来ます。ステップでかわすか、直前に防御すると、気力と奥義がたまります。</p><p><b>奥義</b>は、顔の下の線が満ちると使えます。操作中の仲間がまだなら、満ちている仲間が放ちます。</p><p><b>連携奥義</b>は、右上の線が満ちていて巨人が体勢を崩したとき、四人そろっていれば出せます。</p></div></div><button class="go sm" value="x">閉じる</button></dialog>
-<dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label>画面の揺れと閃光<input id="v-shake" type="checkbox"></label><button class="go sm" value="x">閉じる</button></dialog>
+<dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label>画面の揺れと閃光<input id="v-shake" type="checkbox"></label><p class="vnote" style="margin:.2em 0 .6em;font-size:.8rem;opacity:.8"><a href="voice-en.txt" target="_blank" rel="noopener" style="color:inherit" data-ja="1">About the English voices / 英語の声について</a></p><button class="go sm" value="x">閉じる</button></dialog>
 <section id="pause" hidden><h2>一時停止</h2><button class="go" id="resume" type="button">戦いに戻る</button><button class="ln" id="p-how" type="button">操作方法</button><button class="ln" id="p-set" type="button">設定</button><button class="ln" id="p-retry" type="button">最初からやり直す</button><button class="ln" id="p-title" type="button">タイトルへ</button></section>
 <section id="fail" hidden><h2>四人とも、倒れてしまった</h2><p id="failinfo"></p><button class="go" id="retry" type="button">もう一度挑む</button><button class="ln" id="f-title" type="button">タイトルへ</button></section>
 <section id="result" hidden><div class="in"><div class="rk"><b id="rank">S</b><h2>鐘は、鳴りやんだ</h2></div><dl id="stats"></dl><ul id="share"></ul><div class="row"><button class="go" id="again" type="button">もう一度戦う</button><button class="ln" id="r-title" type="button">タイトルへ</button></div></div></section>
@@ -175,8 +175,8 @@ body.tc #side kbd,body.tc .pc kbd,body.tc .ar:not(.ogi) kbd{display:none}
 
 
 
-<script src="js/en.js?v=154d20c4"></script>
-<script src="js/three.js?v=0adda5d1"></script>
-<script src="js/load.js?v=0adda5d1"></script>
+<script src="js/en.js?v=c419bd88"></script>
+<script src="js/three.js?v=72b0e421"></script>
+<script src="js/load.js?v=72b0e421"></script>
 </body>
 </html>

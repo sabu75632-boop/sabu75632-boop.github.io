@@ -3,6 +3,8 @@
   const K = 'gh-lang', get = () => { try { return localStorage.getItem(K); } catch (e) { return null; } }, q = /[?&]lang=(en|ja)/.exec(location.search);
   if (q) try { localStorage.setItem(K, q[1]); } catch (e) {}
   const L = window.GLANG = q ? q[1] : get() || (/^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en');
+  const KV = 'gh-voice', qv = /[?&]voice=(en|ja)/.exec(location.search); if (qv) try { localStorage.setItem(KV, qv[1]); } catch (e) {}
+  { let v = null; try { v = localStorage.getItem(KV); } catch (e) {} window.GVOX = qv ? qv[1] : v === 'en' || v === 'ja' ? v : L; }
   const D = new Map(`
 銀鈴緋桜|Silver Bell, Crimson Sakura
 銀鈴緋桜 三体のボス|Silver Bell, Crimson Sakura
@@ -755,9 +757,11 @@ K / 右クリック|K / Right click
 .en .nm,.en #bossbar .bn,.en #link{font-family:var(--go)}.en .ar{width:calc(var(--u)*17);font-family:var(--go)}.en .pop{font-family:var(--go);font-size:calc(var(--u)*.98);line-height:1.25;white-space:normal;width:max-content;max-width:calc(var(--u)*13.4)}.en #foeart{font-weight:400;font-size:calc(var(--u)*1.45);letter-spacing:.06em}.en #c40{width:calc(var(--u)*20)}.en #c40 em{font-family:var(--go);font-size:calc(var(--u)*1.2)}.en #ogname b,.en #card h2,.en .bd b{font-weight:400}.en #ogname small{letter-spacing:.12em}.en #lname b{font-weight:400;font-size:calc(var(--u)*5);letter-spacing:.02em}.en #lname small{letter-spacing:.3em}
 .en #gcap{letter-spacing:.03em;font-weight:400;font-size:calc(var(--u)*1.7)}.en #hits span{font-family:var(--go)}.en #btns button{font-size:.72rem}.en .warn{max-width:32rem}.en .seg label{white-space:nowrap}.en dialog td,.en dialog th{white-space:normal}`; document.head.append(st);
   }
-  window.GSETLANG = v => { try { localStorage.setItem(K, v); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('lang'); if (u.href !== location.href) location.replace(u.href); else location.reload(); };
+  const again = k => { const u = new URL(location.href); u.searchParams.delete(k); if (u.href !== location.href) location.replace(u.href); else location.reload(); };
+  window.GSETLANG = v => { try { localStorage.setItem(K, v); } catch (e) {} again('lang'); }; window.GSETVOX = v => { try { localStorage.setItem(KV, v); } catch (e) {} again('voice'); };
   { const put = () => { const S = document.querySelector('#set .go'), T = document.querySelector('#title'); if (!S || !T || document.querySelector('#langsel')) return;
-      const l = document.createElement('label'); l.append(L === 'en' ? 'Language' : '言語 / Language'); const s = document.createElement('select'); s.id = 'langsel'; for (const [v, t] of [['ja', '日本語'], ['en', 'English']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; o.dataset.ja = 1; s.append(o); } s.value = L; s.addEventListener('input', e => { e.stopPropagation(); window.GSETLANG(s.value); }); l.append(s); S.before(l);
+      const row = (id, name, now, set) => { const l = document.createElement('label'); l.append(name); const s = document.createElement('select'); s.id = id; for (const [v, t] of [['ja', '日本語'], ['en', 'English']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; o.dataset.ja = 1; s.append(o); } s.value = now; s.addEventListener('input', e => { e.stopPropagation(); set(s.value); }); l.append(s); (document.querySelector('#set .vnote') || S).before(l); };
+      row('langsel', L === 'en' ? 'Text language' : '文字の言語 / Text', L, v => window.GSETLANG(v)); row('voxsel', L === 'en' ? 'Voice language' : '声の言語 / Voice', window.GVOX, v => window.GSETVOX(v));
       const b = document.createElement('button'); b.type = 'button'; b.id = 'langb'; b.dataset.ja = 1; b.textContent = L === 'en' ? '日本語' : 'English'; b.lang = L === 'en' ? 'ja' : 'en'; b.addEventListener('click', () => window.GSETLANG(L === 'en' ? 'ja' : 'en')); T.append(b); const st = document.createElement('style'); st.textContent = '#langb{position:absolute;right:max(1.4rem,env(safe-area-inset-right));top:max(1.2rem,env(safe-area-inset-top));padding:.5em 1.1em;background:#0b0d16b8;box-shadow:inset 0 0 0 1px #fff5;border-radius:3px;font:700 .9rem/1.2 system-ui,"Yu Gothic",sans-serif}#langb:hover{background:#f6dfe6;color:#2a0f18}'; document.head.append(st); };
     put(); }
 }
