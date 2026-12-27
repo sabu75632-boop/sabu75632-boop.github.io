@@ -14,7 +14,7 @@ const V = {
   hurt: { f: ['hurt_1', 'hurt_2', 'hurt_3', 'hurt_4'], p: 5, o: 1, cd: [.35, .4], d: .85 }, down: { f: ['down'], p: 5, o: 1, cd: [9, 12], d: .7 }, low: { f: ['low'], p: 5, cd: [15, 16], d: .65 },
   counter: { f: ['counter', 'counter2'], p: 6, cd: [2, 3], d: .7 }, fin: { f: ['fin', 'finb'], p: 6, d: .65 }, farfin: { f: ['farfin', 'farb', 'farc'], p: 6, d: .65 }, snow: { f: ['snow', 'snowb'], p: 6, d: .65 }, star: { f: ['star', 'starb', 'starc'], p: 6, d: .65 }, kacho: { f: ['kacho', 'kachob'], p: 6, d: .65 },
   ult1: { f: ['ult_1', 'ultb_1'], p: 7, o: 1, d: .6 }, ult2: { f: ['ult_2', 'ultb_2'], p: 7, o: 1, d: .6 }, ult3: { f: ['ult_3', 'ultb_3'], p: 7, o: 1, d: .6 }, pierce: { f: ['pierce', 'pierce2'], p: 7, o: 1, d: .6 }, pierceN: { f: ['piercen'], p: 7, o: 1, d: .6 },
-  start: { f: ['start_1', 'start_2', 'start_3'], p: 8, o: 1, d: .6 }, retry: { f: ['retry', 'retry2'], p: 8, o: 1, d: .6 }, phase: { f: ['phase', 'phase2'], p: 8, o: 1, d: .6 }, win: { f: ['win_1', 'win_2', 'win_3'], p: 8, o: 1, d: .6 }, lose: { f: ['lose'], p: 8, o: 1, d: .6 },
+  hello: { f: ['idle_1', 'idle_3', 'idle_4'], p: 1, d: .7 }, start: { f: ['start_1', 'start_2', 'start_3'], p: 8, o: 1, d: .6 }, retry: { f: ['retry', 'retry2'], p: 8, o: 1, d: .6 }, phase: { f: ['phase', 'phase2'], p: 8, o: 1, d: .6 }, win: { f: ['win_1', 'win_2', 'win_3'], p: 8, o: 1, d: .6 }, lose: { f: ['lose'], p: 8, o: 1, d: .6 },
 };
 // 相手や戦いぶりで変わるひとこと
 for (const n of ['start_bell', 'start_robo', 'start_sho', 'win_sho', 'win_low', 'win_clean']) V[n] = { f: [n], p: 8, o: 1, d: .6 };
@@ -25,7 +25,7 @@ const Voice = SB.voice = {
   // 音の準備ができたときに audio.js から一度だけ呼ばれる
   async boot() {
     const c = A.ctx; this.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 10; k.ratio.value = 3; k.attack.value = .004; k.release.value = .14; this.g.connect(k); k.connect(A.master); // 効果音の圧縮には通さず、埋もれないようにする
-    const r = c.createGain(); r.gain.value = .26; this.g.connect(r); r.connect(A.seR); this.dk = c.createGain(); A.bgmV.disconnect(); A.bgmV.connect(this.dk); this.dk.connect(A.comp); this.setVol();
+    const r = c.createGain(); r.gain.value = .26; this.g.connect(r); r.connect(A.seR); const dk = c.createGain(), two = [dk.gain, A.bgmD.gain]; A.bgmV.disconnect(); A.bgmV.connect(dk); dk.connect(A.comp); /* 声の間は、曲の本体と響きをいっしょに下げる */ this.dk = { gain: { cancelScheduledValues: t => two.forEach(g => g.cancelScheduledValues(t)), setTargetAtTime: (v, t, k) => two.forEach(g => g.setTargetAtTime(v, t, k)) } }; this.setVol();
     try {
       await this.load(); const D = SB.voiceData; SB.voiceData = null;
       await Promise.all(Object.keys(D).map(async n => { const s = atob(D[n]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const b = await c.decodeAudioData(u.buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .012) i++; this.b[n] = { b, at: Math.max(0, i / b.sampleRate - .012) }; }));
@@ -66,4 +66,6 @@ const Voice = SB.voice = {
 };
 // 待機のセリフは、何か操作したら止める
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { Voice.hush('idle'); if (SB.game) SB.game.ttT = 0; }, true);
+// 最初に触るまで音を止めているブラウザが多い。題の画面のどこを触っても、音が出るようにする(koko: 四人の戦いの、ここねの音)
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { const g = SB.game; if (g && g.state === 'title') for (const c of [A.ctx, g.koko && g.koko.G.se.ctx]) if (c && c.state !== 'running' && c.state !== 'closed') c.resume(); }, true);
 }

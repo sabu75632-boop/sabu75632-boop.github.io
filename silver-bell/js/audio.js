@@ -54,7 +54,7 @@ const Synth = {
 };
 
 const Audio = SB.audio = {
-  ctx: null, ready: false, vol: { bgm: .7, se: .8 }, b: {}, chord: [55, 58, 62], fallback: 0,
+  ctx: null, ready: false, quiet: 0 /* 1: 読み込み中。準備のために裏で描く演出の音を出さない */, vol: { bgm: .7, se: .8 }, b: {}, chord: [55, 58, 62], fallback: 0,
   // 音の準備に失敗しても、ゲームは音なしで続ける
   async init() { try { await this.open(); } catch (e) { console.warn('音なしで続けます', e); this.ctx = null; this.ready = false; } },
   async open() {
@@ -73,7 +73,7 @@ const Audio = SB.audio = {
     this.duck = ctx.createBiquadFilter(); this.duck.type = 'lowpass'; this.duck.frequency.value = 20000; this.duck.Q.value = .4;
     this.bgm = ctx.createGain(); this.se = ctx.createGain();
     this.bgmV = ctx.createGain(); this.bgm.connect(this.duck); this.duck.connect(this.bgmV); this.bgmV.connect(comp); this.se.connect(comp);
-    this.bgmR = ctx.createGain(); this.bgmR.gain.value = .55; this.bgmR.connect(this.duckR = ctx.createGain()); this.duckR.connect(rev);
+    this.bgmR = ctx.createGain(); this.bgmR.gain.value = .55; /* 曲の響きも、曲の本体と同じように小さく・こもらせる(本体だけ下げると、響きだけが残って曲がおくれて聞こえる) */ this.bgmF = ctx.createGain(); this.duck2 = ctx.createBiquadFilter(); this.duck2.type = 'lowpass'; this.duck2.frequency.value = 20000; this.duck2.Q.value = .4; this.bgmR.connect(this.bgmF); this.bgmF.connect(this.duck2); this.duck2.connect(this.duckR = ctx.createGain()); this.duckR.connect(this.bgmD = ctx.createGain()); this.bgmD.connect(rev);
     this.seR = ctx.createGain(); this.seR.gain.value = .6; this.seR.connect(rev);
     this.setVol(); if (SB.voice) SB.voice.boot();
     const jobs = {
@@ -111,7 +111,7 @@ const Audio = SB.audio = {
   // 主人公が斬っているあいだ、主人公の側で鳴る鐘を控えめにして斬撃を立てる。巨人の攻撃を知らせる鐘(cue)と曲は変えない
   bellK(name, o) { if (o.cue || o.bus || !/^(hand|church)/.test(name)) return 1; const h = SB.game && SB.game.hero, s = h && h.state; return s === 'atk' ? .32 : s === 'ult' ? .5 : 1; },
   play(name, o = {}) {
-    const b = this.b[name]; if (!b || this.ctx.state !== 'running' && !o.force) return null;
+    const b = this.b[name]; if (!b || this.quiet || this.ctx.state !== 'running' && !o.force) return null;
     const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate || 1;
     const g = c.createGain(), t = Math.max(o.when || 0, c.currentTime); const G = (o.gain === undefined ? 1 : o.gain) * this.bellK(name, o); g.gain.value = G;
     let n = s;
@@ -131,11 +131,11 @@ const Audio = SB.audio = {
     const c = this.chord, oct = Math.floor(i / c.length), m = c[((i % c.length) + c.length) % c.length] % 12 + 72 + 12 * oct;
     this.play('hand', { rate: Math.pow(2, (m - 84) / 12), gain, rev, cue });
   },
-  duckTo(f, t = .1) { if (this.ctx) this.duck.frequency.setTargetAtTime(f, this.ctx.currentTime, t); },
+  duckTo(f, t = .1) { if (this.ctx) for (const d of [this.duck, this.duck2]) d.frequency.setTargetAtTime(f, this.ctx.currentTime, t); },
 };
 
 // 主人公の声(voice.js があるときだけ鳴る)。言えたら true
-SB.say = (q, o) => !!SB.voice && SB.voice.say(q, o); SB.hush = q => { if (SB.voice) SB.voice.hush(q); };
+SB.say = (q, o) => !!SB.voice && !Audio.quiet && SB.voice.say(q, o); SB.hush = q => { if (SB.voice) SB.voice.hush(q); };
 
 const SE = SB.se = {
   swing(h = 0) { const n = this.sn = (this.sn || 0) + 1; if (h) { Audio.play('slashH', { gain: 1.25, rate: rnd(.94, 1.05), rev: 1.25 }); Audio.play('noise', { f: 500, f2: 2400, ft: 'bandpass', q: 1.1, dur: .24, gain: .4, att: .03, rev: .3 }); } else Audio.play('slash' + n % 3, { gain: .95, rate: rnd(.93, 1.09), rev: 1.15, pan: n % 2 ? .22 : -.22 }); },
@@ -189,14 +189,14 @@ const TRACKS = {
 };
 
 const Music = SB.music = {
-  track: null, i: 0, next: 0, t0: 0, beat: 1 / 3, clock: 0,
+  track: null, i: 0, next: 0, t0: 0, beat: 1 / 3, clock: 0, q: [], live: [], sn: 0, gap: .06,
   start(name, delay = .08) {
-    const T = TRACKS[name]; this.name = name; this.track = T; this.i = 0; this.beat = 60 / T.bpm;
+    const T = TRACKS[name]; this.name = name; this.track = T; this.ft = null; this.q = []; this.sn++; this.i = 0; this.beat = 60 / T.bpm;
     this.next = this.t0 = (Audio.ctx ? Audio.now : 0) + delay; this.c0 = this.clock + delay;
-    if (Audio.ctx) { const g = Audio.bgm.gain, t = Audio.now; g.cancelScheduledValues(t); g.setValueAtTime(1, t); }
-    for (const s of this.live || []) try { s.stop(Audio.now + .02); } catch (e) {} this.live = [];
+    if (Audio.ctx) { const t = Audio.now; for (const g of [Audio.bgm.gain, Audio.bgmF.gain]) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); } }
+    for (const x of this.live) try { x.s.stop(Audio.now + .02); } catch (e) {} this.live = [];
   },
-  fade(t = 1.2) { this.track = null; if (Audio.ctx) { const g = Audio.bgm.gain; g.setTargetAtTime(0, Audio.now, t / 3); } },
+  fade(t = 1.2) { if (this.track) { this.ft = this.track; this.fe = Audio.now + t * 1.5; } this.track = null; if (Audio.ctx) for (const g of [Audio.bgm.gain, Audio.bgmF.gain]) g.setTargetAtTime(0, Audio.now, t / 3); },
   // min秒以上先の、いちばん近い拍までの残り時間
   toBeat(min, unit = 1) {
     const u = this.beat * unit, run = Audio.ctx && Audio.ctx.state === 'running' && this.track;
@@ -204,17 +204,25 @@ const Music = SB.music = {
     let d = u - (((e % u) + u) % u); while (d < min) d += u; return d;
   },
   tick() {
-    if (!this.track || !Audio.ready || Audio.ctx.state !== 'running') return;
-    const T = this.track, len = this.beat * 3;
-    if (this.next < Audio.now - len) { const k = Math.ceil((Audio.now - this.next) / len); this.next += k * len; this.i += k; }
-    while (this.next < Audio.now + .28) { this.bar(T, T.bars[this.i % T.bars.length], this.next); this.next += len; this.i++; }
+    // 画面が重いと、この番がおくれて回ってくる。おくれの大きさに合わせて先の音まで並べておき、曲がつまずかないようにする
+    const p = performance.now(); this.gap = Math.max(Math.min(.7, (p - (this.tk || p)) / 1000), .06, this.gap * .997); this.tk = p;
+    if (!Audio.ready || Audio.ctx.state !== 'running') return; const now = Audio.now, T = this.track || (this.ft && now < this.fe ? this.ft : null); if (!T) return;
+    const len = this.beat * 3, to = now + clamp(.3 + this.gap * 1.6, .45, 1.4);
+    if (this.next < now - len) { const k = Math.ceil((now - this.next) / len); this.next += k * len; this.i += k; }
+    while (this.next < to) { this.bar(T, T.bars[this.i % T.bars.length], this.next); this.next += len; this.i++; this.q.sort((a, b) => a.o.when - b.o.when); }
+    let n = 0; while (n < this.q.length && this.q[n].o.when < to) this.emit(this.q[n++], now); if (n) this.q.splice(0, n); if (this.live.length > 90) this.live = this.live.filter(x => x.e > now);
   },
-  v(name, base, m, when, gain, o = {}) { const s = Audio.play(name, { rate: Math.pow(2, (m - base) / 12), when, gain, bus: Audio.bgm, rev: .4, ...o }); if (s) { this.live.push(s); if (this.live.length > 160) this.live.splice(0, 60); } },
+  // それでも間に合わなかった音は、まとめて鳴らさずに休む(同じ音が重なって、おくれて聞こえるため)。長い音だけ途中から入る
+  emit(x, now) {
+    const o = x.o, l = now - o.when; if (l > .03) { if (!(o.dur > .35) || l > o.dur * .6) return; o.dur -= l; o.when = now; o.att = Math.max(o.att || 0, .04); }
+    const s = Audio.play(x.n, o); if (s) this.live.push({ s, e: o.when + (o.dur ? o.dur * 1.8 : (Audio.b[x.n].duration || 3) / o.rate) });
+  },
+  v(n, base, m, when, gain, o = {}) { this.q.push({ n, o: { rate: Math.pow(2, (m - base) / 12), when, gain, bus: Audio.bgm, rev: .4, ...o } }); },
   st(m, w, g, o) { if (m < 61) this.v('spicL', 55, m, w, g, o); else if (m < 74) this.v('spic', 67, m, w, g, o); else this.v('spicH', 79, m, w, g, o); },
   chr(m, w, g, o) { if (m < 61) this.v('choirL', 55, m, w, g, o); else if (m < 72) this.v('choir', 67, m, w, g, o); else this.v('choirH', 77, m, w, g, o); },
   bar(T, b, t) {
     const e = this.beat / 2, tr = T.tr, L = e * 6;
-    setTimeout(() => { Audio.chord = b.c.map(x => x + tr); }, Math.max(0, (t - Audio.now) * 1000));
+    const sn = this.sn; setTimeout(() => { if (sn === this.sn) Audio.chord = b.c.map(x => x + tr); }, Math.max(0, (t - Audio.now) * 1000));
     const notes = b.r ? b.r.map((m, i) => [i, m]) : b.o ? [[0, b.o[0]], [2, b.o[1]], [3, b.o[2]], [4, b.o[3]]] : [];
     for (const [i, m] of notes) {
       const w = t + i * e, ac = i === 0 ? 1 : .78;

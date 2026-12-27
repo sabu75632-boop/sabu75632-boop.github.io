@@ -173,6 +173,7 @@ K / 右クリック|K / Right click
 ゾルダー兵を整列させています|Lining up the Trooper
 舞台を整えています|Setting the stage
 顔を写しています|Taking portraits
+声を用意しています|Preparing the voices
 光を準備しています|Preparing the lights
 舞台を組み立てています|Building the stage
 読み込みに失敗しました。ページを開き直してください。|Loading failed. Please reload the page.
