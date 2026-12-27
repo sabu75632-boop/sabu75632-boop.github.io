@@ -1,0 +1,12 @@
+'use strict';
+// ゲームのデータを、要るときに要る分だけ読む
+(() => {
+  const S = {"c":[139896,"0a4e31d2"],"k":[2819912,"d9c0664b"],"l":[3846030,"81063c79"],"kv":[1523316,"3fd95527"],"lv":[1905682,"28248038"],"t0":[1281844,"79032ccc"],"t1":[1316423,"2873867d"],"t2":[1314281,"3e97178e"],"t3":[1361849,"c82cf728"],"t4":[1247656,"2b27c450"]}, C = {}, $ = s => document.querySelector(s), stop = (a, b) => { $('#load').hidden = false; $('#load b').textContent = a; $('#loadmsg').textContent = b; };
+  if (!window.DecompressionStream || !window.crypto || !crypto.subtle || !window.WebGL2RenderingContext) return stop('ブラウザの版が古いため、遊べません', 'iPhone・iPad は iOS 16.4 以上の Safari、ほかは最新の Chrome か Edge でお試しください。');
+  { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return stop('3D描画(WebGL2)が止まっています', 'ブラウザの設定で「グラフィック アクセラレーション」を入にして開き直すか、別のブラウザでお試しください。'); const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  const K = crypto.subtle.digest('SHA-256', new TextEncoder().encode(["c3c6f802aa29","715786ecc0d5","ca1cb9e1028f","26bfea669409"].map(x => [...x].reverse().join('')).join(''))).then(b => crypto.subtle.importKey('raw', b, 'AES-GCM', false, ['decrypt']));
+  const load = async (n, e, k = 2) => { try { e.n = 0; const r = await fetch('d/' + n + '.bin?v=' + S[n][1]); if (!r.ok) throw new Error(n + ' ' + r.status); const R = r.body.getReader(), B = []; for (;;) { const { done, value } = await R.read(); if (done) break; B.push(value); e.n += value.length; for (const f of e.f) f(e.n / S[n][0]); } const b = new Uint8Array(await new Blob(B).arrayBuffer()), z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, await K, b.subarray(12)); return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); } catch (x) { if (!k) throw x; await new Promise(f => setTimeout(f, 800)); return load(n, e, k - 1); } };
+  const all = n => { let e = C[n]; if (!e) { e = C[n] = { n: 0, f: new Set() }; e.p = load(n, e); e.p.catch(() => { delete C[n]; }); } return e; };
+  window.PK = { async get(n, f) { const e = all(n); if (f) { e.f.add(f); f(e.n / S[n][0]); } try { return (await e.p)[0]; } finally { if (f) e.f.delete(f); } }, drop(n) { delete C[n]; } };
+  all('c').p.then(L => { for (const t of L) { const s = document.createElement('script'); s.textContent = t; document.body.append(s); s.remove(); } delete C.c; SB.game1 = new SB.TG(); window.READY = 'ok'; }).catch(e => { console.error(e); stop('読み込みに失敗しました', '通信のよい所で、ページを開き直してください。'); });
+})();

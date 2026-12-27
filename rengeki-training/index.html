@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>連撃トレーニング｜ゆめかわゲームひろば</title>
+<meta name="description" content="小悪魔キルシェとアイドルのルミを自由に入れ替えて、練習相手に近接40連・遠距離30連の技をつなぐ3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="連撃トレーニング">
+<meta property="og:description" content="小悪魔キルシェとアイドルのルミを自由に入れ替えて、練習相手に近接40連・遠距離30連の技をつなぐ3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
+<meta property="og:url" content="https://sabu75632-boop.github.io/rengeki-training/">
+<meta property="og:image" content="https://sabu75632-boop.github.io/rengeki-training/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0710">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff5fa8' d='M4 4h34L26 60H4z'/%3E%3Cpath fill='%23ffa22c' d='M42 4h18v56H30z'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--ink:#fdf3f8;--sub:#d8bfd0;--a:#ff5fa8;--a2:#ffb9da;--deep:#2a0a20;--bg:#120811;--pane:rgba(28,12,26,.95);--line:rgba(255,185,218,.24);--on:#24040f;--sh:#12061a;--f:"Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+body[data-who=l]{--ink:#fff7ec;--sub:#e2c9b4;--a:#ffa22c;--a2:#ffdf9c;--deep:#3a1a08;--bg:#150c0a;--pane:rgba(36,19,16,.95);--line:rgba(255,206,140,.26);--on:#2b1400;--sh:#241006}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f)}
+[hidden]{display:none!important}button,select,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--a2);outline-offset:3px}h1,h2,h3,p{margin:0;text-wrap:balance;word-break:auto-phrase}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* 題の画面: 二人の絵を斜めに分ける */
+#title{position:fixed;inset:0;z-index:5;background:#0d0710;transition:opacity .35s;display:grid;grid-template-rows:1fr auto}#title.off{opacity:0;pointer-events:none}
+.duo{position:relative;min-height:0;overflow:hidden}.pick{position:absolute;inset:0;overflow:hidden;text-align:left;color:#fff;touch-action:manipulation}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1),filter .3s;filter:brightness(.86)}
+.pick:nth-of-type(1){clip-path:polygon(0 0,55% 0,45% 100%,0 100%)}.pick:nth-of-type(2){clip-path:polygon(55.4% 0,100% 0,100% 100%,45.4% 100%)}
+.pick:nth-of-type(1) img{width:56%}.pick:nth-of-type(2) img{left:44%;width:56%}
+.pick::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(12,5,14,.88))}
+.pick:hover img,.pick:focus-visible img{transform:scale(1.035);filter:none}.pick:focus-visible{outline:none}.pick:focus-visible .go{outline:3px solid #fff;outline-offset:4px}
+.pick .in{position:absolute;z-index:1;bottom:clamp(18px,4.5vh,44px);display:grid;gap:4px;justify-items:start}.pick:nth-of-type(1) .in{left:clamp(18px,4vw,64px)}.pick:nth-of-type(2) .in{right:clamp(18px,4vw,64px);justify-items:end;text-align:right}
+.pick .nm{font-size:clamp(23px,3.1vw,44px);font-weight:800;line-height:1.2;letter-spacing:.02em}.pick .tg{font-size:clamp(13px,1.15vw,16px);color:#f2e4ee}
+.pick .go{margin-top:8px;padding:9px 26px;font-weight:700;border-radius:3px;background:#ff5fa8;color:#24040f}.pick:nth-of-type(2) .go{background:#ffa22c;color:#2b1400}.pick:disabled{cursor:default}.pick:disabled .go{opacity:.55}
+.ttl{position:absolute;z-index:2;top:clamp(14px,4vh,40px);left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(10,3,14,.9),0 0 3px rgba(10,3,14,.9)}.ttl h1{font-size:clamp(30px,5.2vw,74px);font-weight:900;line-height:1.1;letter-spacing:.06em}.ttl p{font-size:clamp(13px,1.3vw,18px);margin-top:4px}
+.tfoot{display:flex;gap:8px 26px;flex-wrap:wrap;align-items:center;justify-content:center;padding:10px 18px max(10px,env(safe-area-inset-bottom));font-size:13px;color:#e6d6e2;background:#0d0710}.tfoot label{display:inline-flex;gap:7px;align-items:center;cursor:pointer;color:#fff}input{accent-color:var(--a)}input[type=checkbox]{width:17px;height:17px;margin:0}.tfoot a{color:#fff}
+@media(max-aspect-ratio:1/1){.pick:nth-of-type(1){clip-path:polygon(0 0,100% 0,100% 46%,0 54%)}.pick:nth-of-type(2){clip-path:polygon(0 54.4%,100% 46.4%,100% 100%,0 100%)}.pick:nth-of-type(1) img{width:100%;height:55%}.pick:nth-of-type(2) img{left:0;top:45%;width:100%;height:55%}.pick::after{height:26%}.pick:nth-of-type(1)::after{inset:26% 0 auto;height:28%}.pick:nth-of-type(1) .in{bottom:52%}.pick .tg{display:none}}
+
+/* 読み込み */
+#load{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:var(--bg);transition:opacity .4s;padding:24px}#load.off{opacity:0;pointer-events:none}#load b{font-size:26px;font-weight:800}#loadmsg{color:var(--sub);font-size:14px;min-height:1.6em}.lb{width:min(300px,70vw);height:4px;background:var(--line);overflow:hidden}#loadbar{height:100%;background:var(--a);transform:scaleX(0);transform-origin:left}
+
+/* 戦いの画面 */
+#hud{position:fixed;inset:0;z-index:1;pointer-events:none;text-shadow:0 0 4px var(--sh),0 1px 3px var(--sh),0 0 14px var(--sh)}
+#mv{position:absolute;left:max(24px,env(safe-area-inset-left));top:18px;transition:opacity .15s}#mv.off{opacity:0;transition:opacity .6s .5s}#mv p{font-size:14px;color:#fff;font-variant-numeric:tabular-nums}#mvt{color:var(--a2);font-weight:700;margin-left:8px}#mvn{font-size:29px;font-weight:800;line-height:1.25;color:#fff}#mvy{font-size:13px}#mv.hot #mvn{color:var(--a2)}
+#run{position:absolute;right:max(24px,env(safe-area-inset-right));top:62px;text-align:right;opacity:0;transition:opacity .4s}#run.on,.ch #run{opacity:1;transition:none}#cnt{font-size:20px;font-weight:700;line-height:1;transform-origin:100% 60%}#cnt b{font-size:62px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-right:4px}
+#trk{display:flex;gap:2px;justify-content:flex-end;align-items:flex-end;height:14px;margin:8px 0 6px}#trk i{width:4px;height:6px;background:rgba(255,255,255,.34)}#trk .e{height:10px}#trk .b{height:14px;width:6px}#trk .d{background:var(--a2)}#trk .n{background:#fff;box-shadow:0 0 8px var(--a)}
+#run dl{margin:0;display:grid;grid-template-columns:auto auto;gap:0 12px;justify-content:end;font-size:13px}#run dt{color:#fff}#run dd{margin:0;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;min-width:4.5em}
+#fin{position:absolute;right:15vw;top:15vh;writing-mode:vertical-rl;text-orientation:upright;font-weight:900;font-size:min(7.6vh,70px);letter-spacing:.1em;line-height:1.2;opacity:0;color:#fff;text-shadow:0 0 2px var(--deep),0 0 14px var(--a),0 2px 6px var(--sh)}
+#nums span{position:absolute;left:0;top:0;opacity:0;font-weight:800;font-size:24px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 3px var(--deep),0 1px 2px var(--deep),0 0 8px var(--deep)}#nums .sh{font-size:18px}#nums .fin{font-size:36px;color:var(--a2)}#nums .big{font-size:46px;color:var(--a2)}
+.cut #mv,.cut #run,.cut #nums,.cut #fin{visibility:hidden}
+#clock{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:14px;text-align:center;line-height:1.1}#clock b{display:block;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}#clock.last b{color:var(--a2)}
+#count{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:min(22vh,150px);font-weight:900;white-space:nowrap}
+#toast{position:absolute;left:50%;top:96px;transform:translate(-50%,0);background:var(--pane);border:1px solid var(--line);padding:9px 20px;border-radius:3px;font-weight:700;text-shadow:none;max-width:calc(100vw - 32px)}#toast.good{background:var(--a);color:var(--on);border-color:transparent}
+#keys{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:20px;display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;max-width:min(58vw,640px)}#keys kbd{font:600 12px/1 var(--f);display:inline-block;padding:4px 7px;margin-right:6px;border-radius:3px;background:rgba(12,5,14,.72);border:1px solid rgba(255,255,255,.34)}
+
+#side{position:fixed;z-index:3;right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:none;gap:8px;align-items:center}.play #side{display:flex}#top{position:fixed;z-index:3;right:max(20px,env(safe-area-inset-right));top:14px;display:none;gap:6px}.play #top{display:flex}
+#top button,.btn{padding:7px 15px;border-radius:3px;background:rgba(16,7,16,.74);border:1px solid var(--line);font-weight:600;font-size:14px}#top button:hover,.btn:hover{border-color:var(--a2)}#top button[aria-expanded=true]{background:var(--a);color:var(--on)}
+#who{display:flex;gap:8px}#who button{position:relative;width:62px;height:62px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.4);background:#1a0c18;opacity:.72;transition:opacity .2s,transform .2s}#who img{width:100%;height:100%;object-fit:cover;display:block}#who button[aria-pressed=true]{border:3px solid var(--a);opacity:1;transform:scale(1.12)}#who button:hover{opacity:1}#side kbd{font:600 12px/1 var(--f);padding:4px 7px;border-radius:3px;background:rgba(12,5,14,.72);border:1px solid rgba(255,255,255,.34)}
+
+/* 指の操作 */
+#pad{display:none}.tc.play #pad{display:block}.tc #keys,.tc #side kbd{display:none}#stick{position:fixed;z-index:2;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(14,6,14,.38);border:2px solid rgba(255,255,255,.34);touch-action:none}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.62)}
+#pad button{position:fixed;z-index:2;border-radius:50%;background:rgba(14,6,14,.6);border:2px solid var(--a2);font-weight:700;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pad button.on,#pad button:active{background:var(--a);color:var(--on)}#pad{--x:max(18px,env(safe-area-inset-right));--y:max(20px,env(safe-area-inset-bottom))}
+#pad [data-hold=near]{right:var(--x);bottom:var(--y);width:92px;height:92px;font-size:18px}#pad [data-hold=far]{right:calc(var(--x) + 100px);bottom:var(--y);width:76px;height:76px;font-size:15px}#pad [data-act=dodge]{right:calc(var(--x) + 78px);bottom:calc(var(--y) + 82px);width:64px;height:64px;font-size:15px}#pad [data-act=swap]{right:var(--x);bottom:calc(var(--y) + 104px);width:64px;height:64px;font-size:15px}.tc #side{display:none}
+
+/* 引き出し */
+#panel{position:fixed;z-index:4;right:0;top:0;bottom:0;width:min(420px,100vw);background:var(--pane);border-left:1px solid var(--line);display:grid;grid-template-rows:auto 1fr;animation:in .22s ease-out}@keyframes in{from{transform:translateX(24px);opacity:0}}
+.tabs{display:flex;align-items:center;gap:2px;padding:12px 12px 0;border-bottom:1px solid var(--line)}.tabs button{padding:9px 14px 11px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent}.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--a)}#pclose{margin-left:auto;color:var(--ink)}
+.page{overflow:auto;padding:18px 20px 28px;display:grid;gap:16px;align-content:start}.page h2{font-size:20px;line-height:1.35}.page h3{font-size:13px;font-weight:600;color:var(--a2);width:100%}.row{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}.page p{color:var(--sub);font-size:14px}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0}.stat dt{color:var(--sub)}.stat dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#tasks{list-style:none;margin:0;padding:0;display:grid}#tasks li{padding:11px 0 11px 34px;border-top:1px solid var(--line);position:relative;display:grid;gap:1px}#tasks li::before{content:"";position:absolute;left:2px;top:15px;width:17px;height:17px;border:2px solid var(--sub);border-radius:3px}#tasks li.ok::before{background:var(--a);border-color:var(--a)}#tasks li.ok::after{content:"";position:absolute;left:8px;top:17px;width:5px;height:10px;border:solid var(--on);border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}#tasks b{font-weight:600}#tasks small{color:var(--sub);font-size:13px}#tasks li.ok small{color:var(--a2)}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}.seg button{flex:1;padding:8px 10px;font-size:14px;font-weight:600}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--a);color:var(--on)}
+#list{display:grid;gap:14px}.grp{display:flex;flex-wrap:wrap;gap:6px}.grp button{padding:5px 11px;font-size:14px;border:1px solid var(--line);border-radius:3px;background:rgba(255,255,255,.05)}.grp button:hover{border-color:var(--a2)}.grp .e{border-color:var(--a2);font-weight:600}.grp .b{background:var(--a);color:var(--on);border-color:transparent;font-weight:700}
+.set{display:grid;gap:14px}.set label{display:grid;grid-template-columns:7.5em 1fr;gap:14px;align-items:center}.set .ck{display:flex;gap:11px}.set select{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:6px 9px;min-width:0}input[type=range]{width:100%;height:24px}
+.how{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:14px}.how dt{font-weight:700}.how dd{margin:0;color:var(--sub)}.page a{color:var(--a2)}
+@media(min-width:900px){.open #top,.open #side{right:444px}.open #run{right:444px}}
+#result{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;background:rgba(12,5,14,.74);padding:20px}#result h2{font-size:19px}#rdmg{font-size:min(17vw,104px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}#rnew{background:var(--a);color:var(--on);font-weight:800;padding:3px 16px;border-radius:3px}#result dl{display:flex;gap:26px;margin:12px 0 18px;flex-wrap:wrap;justify-content:center}#result dl div{display:grid}#result dt{font-size:13px;color:var(--sub)}#result dd{margin:0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}.main{padding:11px 30px;font-weight:700;border-radius:3px;background:var(--a);color:var(--on)}
+@media(max-width:899px){#mvn{font-size:22px}#mv{top:58px;left:16px}#run{top:58px;right:16px}#cnt b{font-size:44px}#trk{height:10px}#trk i{width:2.5px;height:4px;gap:1px}#trk .e{height:7px}#trk .b{height:10px;width:4px}#top{top:10px;right:10px;left:10px;justify-content:flex-end}#top button{padding:7px 11px;font-size:13px}#clock{top:52px}#clock b{font-size:34px}#toast{top:128px;width:max-content}#run dl{font-size:12px}#run dd{font-size:14px;min-width:4em}#fin{right:14px;top:30vh;font-size:min(5.6vh,46px)}}
+@media(max-height:480px){#fin{display:none}#mv{top:12px}#run{top:52px}#clock{top:10px}#cnt b{font-size:38px}#stick{width:112px;height:112px}#toast{top:60px}.pick .tg{display:none}}
+@media(prefers-reduced-motion:reduce){.pick img,#panel{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="hud" hidden>
+  <div id="mv" class="off"><p><span id="mvk"></span><span id="mvt"></span></p><div id="mvn"></div><div id="mvy"></div></div>
+  <div id="run"><div id="cnt"><b>0</b>連</div><div id="trk"></div><dl><dt>ダメージ</dt><dd id="rd">0</dd><dt>ヒット</dt><dd id="rh">0</dd><dt>1秒あたり</dt><dd id="rs">0</dd></dl></div>
+  <div id="fin" aria-hidden="true"></div><div id="nums" aria-hidden="true"></div>
+  <div id="clock" hidden>のこり<b>60.0</b></div><div id="count" hidden></div><div id="toast" role="status" hidden></div>
+  <div id="keys"><span><kbd>W A S D</kbd>移動</span><span><kbd>J</kbd>近接</span><span><kbd>K</kbd>遠距離</span><span><kbd>Space</kbd>回避</span><span><kbd>F</kbd>決めポーズ</span><span><kbd>R</kbd>1手目から</span></div>
+</div>
+<nav id="top" aria-label="メニュー"><button type="button" id="sixty">60秒チャレンジ</button><button type="button" data-tab="task" aria-expanded="false">お題</button><button type="button" data-tab="list" aria-expanded="false">技</button><button type="button" data-tab="set" aria-expanded="false">設定</button></nav>
+<div id="side"><kbd>Q</kbd><div id="who" role="group" aria-label="キャラの交代"><button type="button" data-who="k" aria-label="キルシェに交代" aria-pressed="false"><img src="art/kf.webp?v=33bea71b" alt=""></button><button type="button" data-who="l" aria-label="ルミに交代" aria-pressed="false"><img src="art/lf.webp?v=c08b1c80" alt=""></button></div></div>
+<div id="pad"><div id="stick" aria-hidden="true"><i></i></div><button type="button" data-hold="near">近接</button><button type="button" data-hold="far">遠距離</button><button type="button" data-act="dodge">回避</button><button type="button" data-act="swap">交代</button></div>
+<aside id="panel" aria-label="メニュー" hidden>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="task">お題</button><button type="button" role="tab" data-tab="list">技</button><button type="button" role="tab" data-tab="set">設定</button><button type="button" role="tab" data-tab="how">操作</button><button type="button" id="pclose">とじる</button></div>
+  <section class="page" data-page="task" hidden><div class="row" style="justify-content:space-between"><h2 id="tname"></h2><b id="tcount"></b></div><dl class="stat"><dt>最大の連撃</dt><dd id="tmax"></dd><dt>60秒チャレンジの最高</dt><dd id="tbest"></dd></dl><ul id="tasks"></ul><div class="row"><button type="button" class="btn" id="top1">1手目にもどす</button><button type="button" class="btn" id="wipe">記録を消す</button></div></section>
+  <section class="page" data-page="list" hidden><div><h3>お手本を見る</h3><div class="seg" style="margin-top:6px"><button type="button" data-auto="near" aria-pressed="false">近接40連</button><button type="button" data-auto="far" aria-pressed="false">遠距離30連</button><button type="button" data-auto="0">とめる</button></div></div><div><h3>押した技を</h3><div class="seg" style="margin-top:6px"><button type="button" data-mode="one" aria-pressed="true">1回だけ出す</button><button type="button" data-mode="from" aria-pressed="false">そこから続ける</button></div></div><div id="list"></div></section>
+  <section class="page" data-page="set" hidden><div class="set"><label>曲<select id="v-tune"></select></label><label>曲の大きさ<input id="v-bgm" type="range" min="0" max="1" step=".05"></label><label>効果音<input id="v-se" type="range" min="0" max="1" step=".05"></label><label>声<input id="v-vo" type="range" min="0" max="1" step=".05"></label><label>カメラ<select id="v-cam"><option value="auto">自動(技に合わせる)</option><option value="back">後ろ</option><option value="side">横</option><option value="front">正面</option></select></label><div><button type="button" class="btn" id="recam">カメラの向きをもどす</button></div><label class="ck"><input id="v-soft" type="checkbox">光とゆれを弱める</label><label class="ck"><input id="v-nums" type="checkbox">ダメージの数字を出す</label><label class="ck"><input id="v-slow" type="checkbox">ゆっくり動かす</label><label class="ck"><input id="v-low" type="checkbox">画質を軽くする</label></div></section>
+  <section class="page" data-page="how" hidden><h2>操作</h2><dl class="how"><dt>移動</dt><dd>W A S D か矢印キー / 左スティック。Shift で歩く</dd><dt>近接</dt><dd>J か左クリック / パッドの X</dd><dt>遠距離</dt><dd>K か E / パッドの Y</dd><dt>回避</dt><dd>Space / パッドの A。移動しながらだと、その向きへよける</dd><dt>交代</dt><dd>Q か Tab / パッドの LB・RB</dd><dt>カメラ</dt><dd>右ボタンか指で引く。ホイールで寄り引き / 右スティック。C か右スティックの押しこみで元の向き</dd><dt>決めポーズ</dt><dd>F / パッドの B</dd><dt>1手目から</dt><dd>R</dd><dt>メニュー</dt><dd>Esc か M / パッドのメニュー</dd></dl><p>攻撃は押し続けるとつながります。途中で止めても、近接と遠距離を切りかえても、交代しても、続きの番号の手が出ます。遠いときは自分で走って近づきます。</p></section>
+</aside>
+<div id="result" role="dialog" aria-label="60秒チャレンジの結果" hidden><h2>60秒で与えたダメージ</h2><div id="rdmg"></div><div id="rnew">自己ベスト更新</div><dl><div><dt>ヒット</dt><dd id="rhit"></dd></div><div><dt>最大の連撃</dt><dd id="rmax"></dd></div><div><dt>自己ベスト</dt><dd id="rbest"></dd></div><div><dt>戦った子</dt><dd id="rwho"></dd></div></dl><div class="row"><button type="button" class="main" id="again">もう一度</button><button type="button" class="btn" id="rclose">練習にもどる</button></div></div>
+<div id="title"><div class="duo"><button type="button" class="pick" data-who="k" disabled><img src="art/k.webp?v=55156f6c" alt=""><span class="in"><span class="nm">キルシェ・ノワール</span><span class="tg">爪としっぽと大鎌で戦う小悪魔</span><span class="go">この子で始める</span></span></button><button type="button" class="pick" data-who="l" disabled><img src="art/l.webp?v=af81a75c" alt=""><span class="in"><span class="nm">ルミ・ブライト</span><span class="tg">マイクとくまの仲間で戦うアイドル</span><span class="go">この子で始める</span></span></button><div class="ttl"><h1>連撃トレーニング</h1><p>近接40連・遠距離30連を、好きなだけ練習</p></div></div><div class="tfoot"><span>強い光や画面のゆれがあります</span><label><input id="tsoft" type="checkbox">光とゆれを弱める</label><a href="/">ゲームひろばへ</a></div></div>
+<div id="load" hidden><b></b><div class="lb"><div id="loadbar"></div></div><div id="loadmsg"></div></div>
+<script src="js/three.js?v=ba0ac89b"></script>
+<script src="js/load.js?v=3c34c227"></script>
+</body>
+</html>
