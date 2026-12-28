@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>銀鈴小隊｜ゆめかわゲームひろば</title>
-<meta name="description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
+<meta name="description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="銀鈴小隊（4対4の銃撃戦・試作版）">
-<meta property="og:description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
+<meta property="og:description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
 <meta property="og:url" content="https://sabu75632-boop.github.io/ginrei-shoutai/">
 <meta property="og:image" content="https://sabu75632-boop.github.io/ginrei-shoutai/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f7fc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c3 0 5 2 5 5 9 3 13 11 13 22 0 9 3 14 8 18H6c5-4 8-9 8-18 0-11 4-19 13-22 0-3 2-5 5-5z' fill='%231b2136'/%3E%3Ccircle cx='32' cy='56' r='6' fill='%23d63a72'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="css/style.css?v=496ffcd7">
+<link rel="stylesheet" href="css/style.css?v=68e624fd">
 </head>
 <body data-s="load">
 <canvas id="view" tabindex="0" aria-label="ゲーム画面"></canvas>
@@ -27,41 +27,42 @@
   <canvas id="radar" width="220" height="220" aria-hidden="true"></canvas>
   <ol id="feed"></ol>
   <div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
-  <div id="blk" aria-hidden="true"></div><div id="mark" aria-hidden="true"></div><div id="dirs" aria-hidden="true"></div><div id="tags" aria-hidden="true"></div>
+  <div id="blk" aria-hidden="true"></div><div id="mark" aria-hidden="true"></div><div id="dirs" aria-hidden="true"></div><div id="tags" aria-hidden="true"></div><div id="spots" aria-hidden="true"></div><div id="nades" aria-hidden="true"></div>
   <div id="got"></div><div id="say"></div><div id="count"></div>
   <div id="downed"><b>離脱中</b><span id="dby"></span><em id="dresp"></em></div>
   <p id="sub"></p>
   <div id="life"><div class="nm" id="who"></div><div class="bar"><i id="hpl"></i><i id="hp"></i></div><b id="hpn">100</b></div>
   <div id="gun"><div class="am"><b id="ammo">30</b><span id="amax">／30</span></div><div class="nm" id="gst">銀鈴式カービン</div><div class="bar"><i id="rl"></i></div></div>
-  <ul id="hint"><li><kbd>W A S D</kbd>移動</li><li><kbd>左クリック</kbd>撃つ</li><li><kbd>右クリック</kbd>構えて狙う</li><li><kbd>V</kbd>視点を切り替え</li><li><kbd>R</kbd>弾の入れかえ</li><li><kbd>Shift</kbd>走る</li><li><kbd>C</kbd>しゃがむ</li><li><kbd>Space</kbd>ジャンプ</li></ul>
+  <div id="kit"><div id="skl"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><kbd>E</kbd></div><ol id="bag"></ol><p id="kn"></p></div>
+  <ul id="hint"><li><kbd>W A S D</kbd>移動</li><li><kbd>左クリック</kbd>撃つ</li><li><kbd>右クリック</kbd>構えて狙う</li><li><kbd>V</kbd>視点を切り替え</li><li><kbd>R</kbd>弾の入れかえ</li><li><kbd>E</kbd>特殊技</li><li><kbd>G</kbd>補助武器を投げる</li><li><kbd>Q</kbd>補助武器を切り替え</li><li><kbd>Shift</kbd>走る</li><li><kbd>C</kbd>しゃがむ</li><li><kbd>Space</kbd>ジャンプ</li></ul>
   <div id="touch"><div id="stick"><i></i></div><div id="pad"></div>
-    <button data-a="fire" class="fire">撃つ</button><button data-a="ads">狙う</button><button data-a="reload">弾</button><button data-a="jump">跳ぶ</button><button data-a="crouch">しゃがむ</button><button data-a="view">視点</button></div>
+    <button data-a="fire" class="fire">撃つ</button><button data-a="ads">狙う</button><button data-a="reload">弾</button><button data-a="jump">跳ぶ</button><button data-a="crouch">しゃがむ</button><button data-a="view">視点</button><button data-a="skill" aria-label="特殊技"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button><button data-a="gear" aria-label="補助武器を投げる"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><b></b></button><button data-a="swap">切替</button></div>
   <button id="pbtn" type="button" aria-label="一時停止"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </div>
 
 <section id="title">
   <h1>銀鈴小隊</h1>
   <p class="lead">アイリス・ルミ・キルシェ・ひよりの四人で、敵のロボット四体と撃ち合う4対4。</p>
-  <fieldset><legend>操作する人</legend><div class="seg" id="s-who"></div></fieldset>
+  <fieldset><legend>操作する人</legend><div class="seg" id="s-who"></div><p id="wsk"></p></fieldset>
   <fieldset><legend>銃</legend><div class="pick"></div></fieldset>
   <fieldset><legend>難しさ</legend><div class="seg" id="s-diff"></div></fieldset>
   <div class="two"><fieldset><legend>勝つまでの点</legend><div class="seg" id="s-goal"></div></fieldset><fieldset id="f-fp"><legend>はじめの視点</legend><div class="seg" id="s-fp"></div></fieldset></div>
   <button class="go" id="start" type="button">出撃する</button>
   <div class="row"><button class="ln" data-dlg="how" type="button">遊び方</button><button class="ln" data-dlg="set" type="button">設定</button><a class="ln" href="/">ゲームひろばへ</a></div>
-  <p class="note">研究用の試作です。オンライン対戦ではなく、選ばなかった三人と敵はコンピューターが動かします。発射の光が続けて光る場面があります。</p>
+  <p class="note">研究用の試作です。オンライン対戦ではなく、選ばなかった三人と敵はコンピューターが動かします。発射や破裂の光が続けて光る場面があります。</p>
 </section>
 
 <section id="pause" class="pn"><h2>一時停止</h2><div class="pick"></div><button class="go" id="resume" type="button">戦いに戻る</button><button class="ln" data-dlg="how" type="button">遊び方</button><button class="ln" data-dlg="set" type="button">設定</button><button class="ln" id="p-retry" type="button">最初からやり直す</button><button class="ln" id="p-title" type="button">タイトルへ</button></section>
 
 <section id="result" class="pn"><h2 id="r-h">勝ち</h2><p class="sc"><b id="r-a">0</b><span>対</span><b id="r-e">0</b></p><dl id="r-st"></dl><table id="r-t"><thead><tr><th>名前</th><th>たおした</th><th>離脱</th></tr></thead><tbody></tbody></table><button class="go" id="again" type="button">もう一度遊ぶ</button><button class="ln" id="r-title" type="button">タイトルへ</button></section>
 
-<dialog id="how"><h2>遊び方</h2><p>題の画面で、四人から操作する人を一人選びます。体力と当たりの大きさは四人とも同じで、はじめに持つ銃が違います。残りの三人は味方として、それぞれのはじめの銃で一緒に戦います。</p><p>敵のロボットをたおすと1点。先に決めた点に届いた側の勝ちです。5分たったら、点の多い側が勝ちます。たおれても、4秒ほどで戻ってこられます。</p><table><tbody id="keys"></tbody></table><h3>銃</h3><p>題の画面と、一時停止の画面で持ちかえられます。戦いの途中で持ちかえると、弾の入れかえから始まります。発射の光が続けて光る場面があります。</p><table><tbody id="guns"></tbody></table><p>頭に当てると二倍効きます。腰の高さの壁では、しゃがむと身を隠せます。体力は、しばらく撃たれなければ戻ります。</p><p>後ろからの視点で、照準の先に手前の壁がかかっているときは、弾が止まる所に<b class="x">×</b>が出ます。</p><button class="go sm" type="button" data-close>閉じる</button></dialog>
+<dialog id="how"><h2>遊び方</h2><p>題の画面で、四人から操作する人を一人選びます。体力と当たりの大きさは四人とも同じで、はじめに持つ銃と、特殊技が違います。残りの三人は味方として、それぞれのはじめの銃で一緒に戦います。</p><p>敵のロボットをたおすと1点。先に決めた点に届いた側の勝ちです。5分たったら、点の多い側が勝ちます。たおれても、4秒ほどで戻ってこられます。</p><table><tbody id="keys"></tbody></table><h3>特殊技</h3><p>右下の丸がいっぱいになると使えます。時間がたつか、敵に弾を当てるとたまり、たおれても減りません。味方の三人も使います。</p><table><tbody id="sk-t"></tbody></table><h3>補助武器</h3><p>押しているあいだは落ちる所が見え、離すと投げます。使った物は、しばらくするか、戻ってきたときに補充されます。敵も手りゅう弾と煙幕を使います。近くに落ちると、画面に印が出ます。</p><table><tbody id="gear-t"></tbody></table><h3>銃</h3><p>題の画面と、一時停止の画面で持ちかえられます。戦いの途中で持ちかえると、弾の入れかえから始まります。発射や破裂の光が続けて光る場面があります。</p><table><tbody id="guns"></tbody></table><p>頭に当てると二倍効きます。腰の高さの壁では、しゃがむと身を隠せます。体力は、しばらく撃たれなければ戻ります。</p><p>後ろからの視点で、照準の先に手前の壁がかかっているときは、弾が止まる所に<b class="x">×</b>が出ます。</p><button class="go sm" type="button" data-close>閉じる</button></dialog>
 <dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>視点の速さ<input id="v-sens" type="range" min="0" max="100"></label><label>見える広さ<input id="v-fov" type="range" min="60" max="95"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label class="ck">上下の操作を逆にする<input id="v-inv" type="checkbox"></label><label class="ck">撃たれたときの画面の揺れ<input id="v-shake" type="checkbox"></label><button class="go sm" type="button" data-close>閉じる</button></dialog>
 
 <div id="load"><h1>銀鈴小隊</h1><p id="lmsg" role="status">読み込んでいます</p><div class="bar"><i id="lbar"></i></div></div>
 
 <noscript><p style="position:fixed;inset:auto 1rem 1rem;background:#fff;padding:1rem">このゲームは JavaScript を使います。ブラウザの設定で入にしてください。</p></noscript>
 <script src="js/three.js?v=ba0ac89b"></script>
-<script src="js/load.js?v=9e440fce"></script>
+<script src="js/load.js?v=9038dfad"></script>
 </body>
 </html>
