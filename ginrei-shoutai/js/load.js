@@ -1,7 +1,7 @@
 'use strict';
 // ゲームのデータを、要るときに要る分だけ読む
 (() => {
-  const S = {"a":[2202662,"82cd622e"],"p":[2911917,"6b7a34fd"],"c":[74919,"35f14125"],"vi":[426438,"09b908bc"],"vl":[316589,"0bed3a23"],"vk":[325890,"3c5ca847"],"vh":[274232,"e8a1610c"],"b":[1147043,"23dc8c57"]}, W = {}, $ = s => document.querySelector(s), stop = t => { document.body.dataset.s = 'bad'; $('#lmsg').textContent = t; };
+  const S = {"a":[2202662,"82cd622e"],"p":[2911917,"6b7a34fd"],"c":[82041,"dc53e468"],"vi":[426438,"09b908bc"],"vl":[316589,"0bed3a23"],"vk":[325890,"3c5ca847"],"vh":[274232,"e8a1610c"],"b":[1147043,"23dc8c57"]}, W = {}, $ = s => document.querySelector(s), stop = t => { document.body.dataset.s = 'bad'; $('#lmsg').textContent = t; };
   if (!window.THREE || !window.DecompressionStream || !window.crypto || !crypto.subtle || !window.WebGL2RenderingContext) return stop('ブラウザの版が古いため、遊べません。iPhone・iPad は iOS 16.4 以上の Safari、ほかは最新の Chrome か Edge でお試しください。');
   { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return stop('3Dの描画(WebGL2)が止まっています。ブラウザの設定で「グラフィック アクセラレーション」を入にするか、別のブラウザでお試しください。'); const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
   const K = crypto.subtle.digest('SHA-256', new TextEncoder().encode(["67a00f7f3cfe","fe5ae52ae017","ab462789cae2","dabd5bec3c62"].map(x => [...x].reverse().join('')).join(''))).then(b => crypto.subtle.importKey('raw', b, 'AES-GCM', false, ['decrypt']));
