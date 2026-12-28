@@ -148,3 +148,14 @@ h1{white-space:nowrap}
 @media (max-width:900px) and (max-height:720px) and (orientation:portrait){#title{max-height:68vh;padding-block:.7rem .6rem}#title #f-map{top:.55rem}#title h1{margin-bottom:.35rem}#title fieldset{margin-bottom:.3rem}#title .go{margin-top:.4rem;padding-block:.75rem}}
 @media (min-width:761px) and (min-height:521px) and (max-height:700px) and (orientation:landscape){#result{padding:1rem 1.8rem}#result h2{font-size:1.7rem}#result .sc{font-size:2.7rem;margin:.1rem 0 .3rem}#result .go{margin-top:.6rem;padding-block:.8rem}#result #r-t td,#result #r-t th{padding-block:.16rem}}
 @media (max-width:900px) and (min-height:721px) and (orientation:portrait){#title{max-height:67vh}}
+/* 操作する人は八人。組ごとに、四人ずつ二段 */
+#s-who{display:grid;grid-template-columns:repeat(4,1fr);width:min(23rem,100%)}#s-who button{padding-inline:.2rem;white-space:nowrap}#s-who button:nth-child(4n){border-right:0}#s-who button:nth-child(-n+4){border-bottom:1px solid var(--line)}
+@media (max-width:900px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){#s-who{width:auto}#title #s-who button{padding:.2rem .1rem;min-height:2.35rem;font-size:.92rem}}
+@media (max-height:520px) and (orientation:landscape){#title fieldset{margin:.28rem 0}#title #s-who button{min-height:2.2rem}#title .seg button,#title .pick button{min-height:2.35rem}#title legend{line-height:2.35rem}#title #wsk{margin-top:.2rem}#title .go{margin-top:.45rem}}
+@media (max-width:900px) and (min-height:721px) and (orientation:portrait){#title{max-height:71vh}}
+@media (min-width:761px) and (min-height:521px) and (max-height:635px) and (orientation:landscape){#title .lead{display:none}}
+@media (max-height:385px) and (orientation:landscape){#title{padding-top:.3rem}#title h1{font-size:1.8rem}#title fieldset{margin:.2rem 0}#title #s-who button{min-height:2rem}#title .seg button,#title .pick button{min-height:2.2rem}#title legend{line-height:2.2rem}#title .go{padding-block:.65rem}#title .row{margin-top:-2.8rem}}
+@media (max-width:900px) and (max-height:720px) and (orientation:portrait){#title{max-height:73vh}#title #s-who button{min-height:2.2rem}}
+@media (min-width:761px) and (min-height:636px) and (max-height:760px) and (orientation:landscape){#title .note{display:none}#title .lead{line-height:1.5}#title .seg button{min-height:2.35rem;padding-block:.3rem}#title fieldset{margin-bottom:.45rem}#title .go{margin-top:.6rem}}
+@media (max-height:385px) and (orientation:landscape){#title h1{line-height:1.15;margin-bottom:.35rem}#title #f-map{top:.15rem}#title #f-map button{min-height:2rem;padding-block:.15rem}#title .go{margin-top:.35rem}}
+@media (max-height:365px) and (orientation:landscape){#title #wsk{display:none}}
