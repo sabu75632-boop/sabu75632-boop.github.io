@@ -44,7 +44,7 @@ SB.bellProfile = bellProfile;
 // ── 骨格 ──
 class Rig {
   constructor(scene) {
-    const D = SB.heroData, bin = Uint8Array.from(atob(SB.heroBin), c => c.charCodeAt(0)).buffer; SB.heroBin = null;
+    const D = SB.heroData, bin = SB.b64(SB.heroBin).buffer; SB.heroBin = null;
     const f32 = ([o, n]) => new Float32Array(bin, o, n), i16 = ([o, n]) => new Int16Array(bin, o, n);
     this.root = new THREE.Group(); this.root.scale.setScalar(SCALE); scene.add(this.root);
     const B = this.bones = [], N = this.N = D.bones.length; this.i = {}; this.par = []; this.rt = []; this.rq = []; this.Rw = []; this.Rp = [];

@@ -1,6 +1,8 @@
 'use strict';
 // 共通の数学・乱数・ジオメトリ補助
 window.SB = {};
+// 文字にしてあるデータを元へ戻す(一文字ずつ関数を呼ぶ書き方より、ずっと速い)
+SB.b64 = s => { const t = atob(s), n = t.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = t.charCodeAt(i); return u; };
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
 const D2R = Math.PI / 180;

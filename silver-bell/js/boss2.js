@@ -37,7 +37,7 @@ const LOOK = { Dark: [.7, .50, .75], DarkEdge: [.8, .42, 1.3], Green: [.38, .50,
 class Boss2 extends SB.Boss {
   // ── 形 ──
   build() {
-    const D = SB.boss2Data, H = D.h, bin = Uint8Array.from(atob(D.b), c => c.charCodeAt(0)), n = H.nv, B = this.body; D.b = null; let o = 0; const cut = l => { const r = bin.slice(o, o + l); o += l; return r; };
+    const D = SB.boss2Data, H = D.h, bin = SB.b64(D.b), n = H.nv, B = this.body; if (!SB.foeOwn) D.b = null; /* 4人の戦いでは、相手を入れ替えるたびに作り直すので残す */ let o = 0; const cut = l => { const r = bin.slice(o, o + l); o += l; return r; };
     const P = new Uint16Array(cut(n * 6).buffer), N = new Int16Array(cut(n * 4).buffer), A = cut(n), M = cut(n), J = cut(n), ix = new Uint32Array(H.ni); for (let i = 0, last = 0; i < H.ni; i++) { let v = 0, s = 0, b; do { b = bin[o++]; v |= (b & 127) << s; s += 7; } while (b & 128); last += v & 1 ? -(v + 1) / 2 : v / 2; ix[i] = last; }
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), am = new Uint8Array(n * 4), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
     const lk = H.mats.map(m => { const l = LOOK[m.n] || [.3, .5, 1]; return { c: m.c.map(v => v * l[2]), m: l[0] * 255, r: l[1] * 255, e: m.n === 'EyeCore' ? 255 : m.n === 'EyeGlow' ? 128 : 0 }; });

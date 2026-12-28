@@ -63,7 +63,7 @@ function blade() {
 class Boss3 extends SB.Boss {
   // ── 形 ──
   build() {
-    const D = SB.boss3Data, bin = Uint8Array.from(atob(SB.boss3Bin), c => c.charCodeAt(0)), tx = SB.boss3Tex, B = this.body; SB.boss3Data = SB.boss3Bin = SB.boss3Tex = null; this.wy = 1.1; this.k = .345; this.nf = 4.6; this.nn = 1.5; this.fz = { y: .055, r: .47, s: -1.28, u: -.035, f: 17, b: .55 }; this.fcam = { y: .07, r: 1.07, a: .30, dy: .035, fov: 22, gx: -.09, gy: .03 };
+    const D = SB.boss3Data, bin = SB.b64(SB.boss3Bin), tx = SB.boss3Tex, B = this.body; SB.boss3Data = SB.boss3Bin = SB.boss3Tex = null; this.wy = 1.1; this.k = .345; this.nf = 4.6; this.nn = 1.5; this.fz = { y: .055, r: .47, s: -1.28, u: -.035, f: 17, b: .55 }; this.fcam = { y: .07, r: 1.07, a: .30, dy: .035, fov: 22, gx: -.09, gy: .03 };
     // 骨
     const bn = this.bn = [], id = this.id = {}, par = this.par = []; this.Rw = []; this.Rp = []; D.bones.forEach(([n, p, t, r], i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(t); b.quaternion.fromArray(r); (p < 0 ? B : bn[p]).add(b); bn.push(b); id[n] = i; par.push(p); const w = Q().copy(b.quaternion), q = X().copy(b.position); if (p >= 0) { w.premultiply(this.Rw[p]); q.applyQuaternion(this.Rw[p]).add(this.Rp[p]); } this.Rw.push(w); this.Rp.push(q); });
     this.D = bn.map(Q); this.P = bn.map(() => X()); this.head = bn[id.Head]; const ib = new Float32Array(bin.buffer, D.ib, bn.length * 16), sk = this.sk = new THREE.Skeleton(bn, bn.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16))), one = new THREE.Matrix4();
