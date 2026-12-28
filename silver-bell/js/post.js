@@ -158,6 +158,8 @@ SB.Post = class {
     this.rayT = new THREE.WebGLRenderTarget(this.mips[1].width, this.mips[1].height, o);
     this.st = [0, 1].map(() => new THREE.WebGLRenderTarget(this.mips[1].width, this.mips[2].height, o)); this.u.asp.value = w / h;
   }
+  // 光の筋・横の光・防御の絵は、使うまで描かれない。使い始めに画面が止まらないよう、先に作っておく
+  ready() { const q = quad.material; this.r.setRenderTarget(this.rayT); for (const m of [this.ray, this.stk, this.gdM, this.comp]) if (m) { quad.material = m; this.r.compile(qs, qc); } quad.material = q; this.r.setRenderTarget(null); }
   pass(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(qs, qc); }
   render(scene, cam) {
     const r = this.r, M = this.mips; if (this.cutCam && !this.cutHold) this.cutScene(scene, this.cutCam); r.autoClear = true;

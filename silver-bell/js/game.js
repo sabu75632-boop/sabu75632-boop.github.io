@@ -20,7 +20,7 @@ class Game {
   // 描画の部品を先にまとめて頼み、裏で出来上がるのを待つ。描きながら一つずつ作ると、その間は画面が止まり、待ち時間も長くなる
   async prep(say, foe) {
     const R = this.r, S = this.scene, H = [], see = o => { if (!o.visible) { H.push(o); o.visible = true; } }; if (foe) foe.each(see); else S.traverse(see);
-    R.setRenderTarget(this.post.scene); this.lamps(); try { R.compile(S, this.cam); } catch (e) { console.warn(e); } R.setRenderTarget(null); H.forEach(o => o.visible = false); this.lamps(); await this.built(say);
+    R.setRenderTarget(this.post.scene); this.lamps(); try { R.compile(S, this.cam); this.post.ready(); } catch (e) { console.warn(e); } R.setRenderTarget(null); H.forEach(o => o.visible = false); this.lamps(); await this.built(say);
   }
   async built(say) { const L = this.r.info.programs, t0 = performance.now(); for (;;) { const n = L.filter(p => !p.isReady()).length; if (!n || performance.now() - t0 > 60000) return; if (say) say('光を準備しています ' + (L.length - n) + ' / ' + L.length); await new Promise(f => setTimeout(f, 40)); } }
   async warm() { // 初回の引っかかりを防ぐため、隠れた演出も一度描いて準備する
