@@ -74,7 +74,7 @@ SB.Post = class {
         c+=(h(vUv*vec2(1931.,1177.)+fract(time)*7.)-.5)*.022;
         gl_FragColor=vec4(c*(1.-fade),1.);}`, this.u);
     this.gdM = mat(`varying vec2 vUv;uniform sampler2D t,o;uniform vec2 px;uniform float a;
-      void main(){float l=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec3 c=texture2D(t,vUv+(vec2(float(i),float(j))-1.5)*px).rgb;l+=pow(dot(c,vec3(.2126,.7152,.0722)),2.2);}l/=16.;gl_FragColor=vec4(mix(texture2D(o,vUv).r,l,a),l,0.,1.);}`, { t: { value: null }, o: { value: null }, px: { value: new THREE.Vector2(1 / 160, 1 / 90) }, a: { value: 1 } });
+      void main(){float l=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec3 c=texture2D(t,vUv+(vec2(float(i),float(j))-1.5)*px).rgb;l+=pow(max(dot(c,vec3(.2126,.7152,.0722)),0.),2.2);}l/=16.;gl_FragColor=vec4(mix(texture2D(o,vUv).r,l,a),l,0.,1.);}`, { t: { value: null }, o: { value: null }, px: { value: new THREE.Vector2(1 / 160, 1 / 90) }, a: { value: 1 } });
     { const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }; this.gA = new THREE.WebGLRenderTarget(160, 90, o); this.gH = [0, 1].map(() => new THREE.WebGLRenderTarget(40, 22, o)); this.gN = 1; this.guard = 1; this.dt = 1 / 60; }
     this.mips = [];
     const S = this.su = { t: { value: null }, asp: { value: 1.78 }, k: { value: 0 }, cr: { value: 0 }, c0: { value: new THREE.Vector2() }, cB: { value: new THREE.Color() }, sd: { value: 1 }, n: { value: 5 }, px: { value: .001 } };

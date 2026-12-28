@@ -25,7 +25,7 @@ const Voice = SB.voice = {
   // 音の準備ができたときに audio.js から一度だけ呼ばれる
   async boot() {
     const c = A.ctx; this.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 10; k.ratio.value = 3; k.attack.value = .004; k.release.value = .14; this.g.connect(k); k.connect(A.master); // 効果音の圧縮には通さず、埋もれないようにする
-    const r = c.createGain(); r.gain.value = .26; this.g.connect(r); r.connect(A.seR); const dk = c.createGain(), two = [dk.gain, A.bgmD.gain]; A.bgmV.disconnect(); A.bgmV.connect(dk); dk.connect(A.comp); /* 声の間は、曲の本体と響きをいっしょに下げる */ this.dk = { gain: { cancelScheduledValues: t => two.forEach(g => g.cancelScheduledValues(t)), setTargetAtTime: (v, t, k) => two.forEach(g => g.setTargetAtTime(v, t, k)) } }; this.setVol();
+    const r = c.createGain(); r.gain.value = .26; this.g.connect(r); r.connect(A.seR); const dk = c.createGain(), two = [dk.gain, A.bgmD.gain]; A.bgmV.disconnect(); A.bgmV.connect(dk); dk.connect(A.comp); /* 声の間は、曲の本体と響きをいっしょに下げる */ this.dk = { gain: { cancelScheduledValues: t => two.forEach(g => g.cancelScheduledValues(t)), setTargetAtTime: (v, t, k) => two.forEach(g => g.setTargetAtTime(v, t, k)) } }; this.dkn = dk; this.setVol();
     try {
       await this.load(); const D = SB.voiceData; SB.voiceData = null;
       await Promise.all(Object.keys(D).map(async n => { const s = atob(D[n]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const b = await c.decodeAudioData(u.buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .012) i++; this.b[n] = { b, at: Math.max(0, i / b.sampleRate - .012) }; }));

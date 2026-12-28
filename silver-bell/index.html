@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Silver Bell｜ゆめかわゲームひろば</title>
-<meta name="description" content="銀髪の剣士を操り、凍った大聖堂で三体のボスと戦う3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
+<meta name="description" content="銀髪の剣士アイリス、小悪魔のキルシェ、アイドルのルミから一人を選び、凍った大聖堂で三体のボスと戦う3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Silver Bell">
-<meta property="og:description" content="銀髪の剣士を操り、凍った大聖堂で三体のボスと戦う3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
+<meta property="og:description" content="銀髪の剣士アイリス、小悪魔のキルシェ、アイドルのルミから一人を選び、凍った大聖堂で三体のボスと戦う3Dアクション。ブラウザですぐ遊べます（PC／スマホ／ゲームパッド対応）。">
 <meta property="og:url" content="https://sabu75632-boop.github.io/silver-bell/">
 <meta property="og:image" content="https://sabu75632-boop.github.io/silver-bell/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -14,7 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 72 72'%3E%3Cpath d='M32 6c3 0 5 2 5 5 9 3 13 11 13 22 0 11 3 17 9 22H5c6-5 9-11 9-22 0-11 4-19 13-22 0-3 2-5 5-5z' fill='%23fff' stroke='%23c3203c' stroke-width='4'/%3E%3Ccircle cx='32' cy='62' r='6' fill='%23c3203c'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=beb83420">
+<link rel="stylesheet" href="css/style.css?v=2bb31fc5">
 <style>a.ln{color:inherit;text-decoration:none;display:grid;place-content:center}</style>
 </head>
 <body class="loading">
@@ -39,8 +39,9 @@
 <section id="title" hidden>
   <h1>Silver Bell</h1>
   <p class="sub" id="foename">黒鐘の巨人 レグナート</p>
-  <fieldset><legend>相手</legend><div class="seg" id="foe"></div></fieldset>
-  <fieldset><legend>難しさ</legend><div class="seg" id="diff"></div></fieldset>
+  <fieldset class="f-who"><legend>主人公</legend><div class="seg" id="who"></div></fieldset>
+  <fieldset class="f-foe"><legend>相手</legend><div class="seg" id="foe"></div></fieldset>
+  <fieldset class="f-diff"><legend>難しさ</legend><div class="seg" id="diff"></div></fieldset>
   <button class="go" id="start" type="button">戦いを始める</button>
   <div class="row"><button class="ln" id="howbtn" type="button">操作方法</button><button class="ln" id="setbtn" type="button">設定</button><a class="ln" href="/">ゲームひろばへ</a></div>
   <p id="foemsg" role="status"></p>
@@ -57,23 +58,24 @@
 <div id="load"><h1>Silver Bell</h1><p id="loadmsg">大聖堂に雪を積もらせています</p><div class="bar"><i class="hp" id="loadbar"></i></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<script src="js/util.js?v=beb83420"></script>
-<script src="js/load.js?v=beb83420"></script>
-<script src="js/audio.js?v=beb83420"></script>
-<script src="js/voice.js?v=beb83420"></script>
-<script src="js/post.js?v=beb83420"></script>
-<script src="js/world.js?v=beb83420"></script>
-<script src="js/fx.js?v=beb83420"></script>
-<script src="js/hero.js?v=beb83420"></script>
-<script src="js/combo.js?v=beb83420"></script>
-<script src="js/shots.js?v=beb83420"></script>
-<script src="js/far.js?v=beb83420"></script>
-<script src="js/climax.js?v=beb83420"></script>
-<script src="js/encore.js?v=beb83420"></script>
-<script src="js/boss.js?v=beb83420"></script>
-<script src="js/boss2.js?v=beb83420"></script>
-<script src="js/boss3.js?v=beb83420"></script>
-<script src="js/ui.js?v=beb83420"></script>
-<script src="js/game.js?v=beb83420"></script>
+<script src="js/util.js?v=2bb31fc5"></script>
+<script src="js/load.js?v=2bb31fc5"></script>
+<script src="js/audio.js?v=2bb31fc5"></script>
+<script src="js/voice.js?v=2bb31fc5"></script>
+<script src="js/post.js?v=2bb31fc5"></script>
+<script src="js/world.js?v=2bb31fc5"></script>
+<script src="js/fx.js?v=2bb31fc5"></script>
+<script src="js/hero.js?v=2bb31fc5"></script>
+<script src="js/combo.js?v=2bb31fc5"></script>
+<script src="js/shots.js?v=2bb31fc5"></script>
+<script src="js/far.js?v=2bb31fc5"></script>
+<script src="js/climax.js?v=2bb31fc5"></script>
+<script src="js/encore.js?v=2bb31fc5"></script>
+<script src="js/guest.js?v=2bb31fc5"></script>
+<script src="js/boss.js?v=2bb31fc5"></script>
+<script src="js/boss2.js?v=2bb31fc5"></script>
+<script src="js/boss3.js?v=2bb31fc5"></script>
+<script src="js/ui.js?v=2bb31fc5"></script>
+<script src="js/game.js?v=2bb31fc5"></script>
 </body>
 </html>
