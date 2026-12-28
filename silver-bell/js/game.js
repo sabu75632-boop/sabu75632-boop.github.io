@@ -13,7 +13,7 @@ class Game {
   // 灯りの数が変わると、three.js が材質をすべて作り直し、画面が数秒固まる(相手が消えた瞬間など)。隠れた灯りの分を、光らない灯りで埋めて、いつも同じ数にする
   lampInit() {
     const S = this.scene, find = () => { const L = []; S.traverse(o => { if (o.isPointLight && !sp.includes(o)) L.push(o); }); return L; }, sp = []; let L = find(), k = -1, N = 0;
-    const fill = this.lampFix = () => { L = find(); k = -1; for (; N < L.length; N++) { const l = new THREE.PointLight('#000', 0, .01); l.visible = false; S.add(l); sp.push(l); } }; fill(); // 主人公を替えたときは、増えた分を足して数え直す
+    const fill = this.lampFix = () => { L = find(); k = -1; for (; N < L.length; N++) { const l = new THREE.PointLight('#000', 0, .01); l.layers.enableAll(); /* カットインの写しでも数がそろうように */ l.visible = false; S.add(l); sp.push(l); } }; fill(); // 主人公を替えたときは、増えた分を足して数え直す
     this.lamps = () => { if (k !== S.children.length) { k = S.children.length; L = find(); } let n = 0; for (const l of L) { let o = l; while (o && o.visible) o = o.parent; if (!o) n++; } sp.forEach((l, i) => l.visible = i < N - n); };
     const f = S.onBeforeRender; S.onBeforeRender = function (...a) { G.lamps(); return f.apply(this, a); }; const G = this; this.lamps();
   }
@@ -295,7 +295,7 @@ class Game {
       let sx = -1, sy = 0, rk = 0; for (const [q, w] of [[_a.set(0, 20, -37.5), .75], [_b.copy(SB.MOON).multiplyScalar(300).add(this.cam.position), 1]]) { const v = q.clone().project(this.cam); if (v.z < 1 && Math.abs(v.x) < 1.35 && Math.abs(v.y) < 1.35) { const e = (1 - smooth(.8, 1.35, Math.max(Math.abs(v.x), Math.abs(v.y)))) * w; if (e > rk) { rk = e; sx = v.x * .5 + .5; sy = v.y * .5 + .5; } } } if (rk > 0) this.post.ray.uniforms.sun.value.set(sx, sy); u.rays.value = damp(u.rays.value, rk * .55, 5, dt);
     }
     if (!this.paused) { this.post.glass(dt); { const S = this.hero.S; S && S.cin ? S.cutStep(dt) : this.cutStep(dt); } const v = this.post.u.spl.value; if (this.spT !== undefined && this.spT < .5) { this.spT += dt; const q = this.spT; v.z = .035 * this.spK * Ease.out(clamp(q / .07)) * (1 - smooth(.20, .42, q)); v.w = Math.max(0, 1 - q / .26); if (q >= .42) v.w = v.z = 0; } }
-    this.world.reflect(this.cam); this.post.dt = dt; this.post.guard = this.hero.guest ? this.ui.set.shake ? this.hero.big ? .12 : .28 : .15 : this.ui.set.shake ? 1 : .2; this.post.render(this.scene, this.cam);
+    this.world.reflect(this.cam); this.post.dt = dt; this.post.guard = this.hero.guest ? this.ui.set.shake ? this.hero.big ? .12 : .28 : .15 : this.ui.set.shake ? 1 : .2; this.post.render(this.scene, this.cam); if (this.hero.overlay) this.hero.overlay(); // ここねのカットインは、できあがった画面の上に重ねる
     // 自動画質: 重いときだけ段階を下げる。下げても速さが変わらなければ画面側のコマ数制限(省電力など)とみて元へ戻す
     this.autoQ(raw);
   }

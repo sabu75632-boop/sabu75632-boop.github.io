@@ -152,6 +152,7 @@ SB.Post = class {
     this.scene && this.scene.dispose(); this.mips.forEach(m => m.dispose()); this.rayT && this.rayT.dispose(); this.st && this.st.forEach(x => x.dispose());
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.scene = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples });
+    if (this.sten) this.scene.stencilBuffer = true; // 型ぬき(ここねの髪ごしのまつげ)を使う人が出ている間だけ
     this.mips = []; let mw = w, mh = h;
     for (let i = 0; i < 6; i++) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); this.mips.push(new THREE.WebGLRenderTarget(mw, mh, o)); }
     this.rayT = new THREE.WebGLRenderTarget(this.mips[1].width, this.mips[1].height, o);

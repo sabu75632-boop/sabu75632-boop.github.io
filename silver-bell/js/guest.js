@@ -1,6 +1,6 @@
 'use strict';
-// 主人公を三人から選ぶ。アイリスはもとのまま(hero.js)。キルシェとルミは、それぞれの体・技・声(guest-k.js / guest-l.js)を、このゲームの決まり(回避・弾き・ゲージ・被弾・とどめ)で動かす
-// 二人の部品は同じ名前(Stage や MV など)を使うので、SB を下じきにした別々の入れ物の中で動かす
+// 主人公を四人から選ぶ。アイリスはもとのまま(hero.js)。キルシェ・ルミ・ここねは、それぞれの体・技・声(guest-k.js / guest-l.js / guest-n.js)を、このゲームの決まり(回避・弾き・ゲージ・被弾・とどめ)で動かす
+// アイリスのほかの三人の部品は同じ名前(Stage や MV など)を使うので、SB を下じきにした別々の入れ物の中で動かす。ここねは体の作りがちがうので、ここの Guest を土台にした自分の形(solo/dev/koko.js の Miko)を持つ
 {
 const X = (x = 0, y = 0, z = 0) => new V3(x, y, z), T = SB.PT, HP = SB.Hero.prototype, K = .345, _a = X(), _b = X(), nap = (t = 16) => new Promise(r => setTimeout(r, t)), idle = function* () { while (true) yield; };
 const C4 = L => L.map(c => c);
@@ -26,6 +26,15 @@ const WHO = SB.WHO = {
       hurt: ['hurt_1 hurt_2 hurt_3 hurt_4', 5, [.35, .4], 1], down: ['hurt_1 hurt_2 hurt_4', 5, [9, 12], 1], low: ['low_1', 5, [15, 16]], lose: ['ko_1', 9], win: ['win_1 win_2', 6], win_low: ['win_2 kime_1', 6], win_clean: ['win_1 win_2', 6], counter: ['atk_8 atk_11 atk_16', 2], parry: ['kime_2 atk_13', 4, [3, 5]], chance: ['chance_1', 4, [4, 5]],
     },
   },
+  n: {
+    btn: 'ここね', full: '桜守ここね', hud: '桜守ここね', ogi: '大封印・夢見桜', fullMsg: '桜、満ちる', near: '舞う', far: '放つ', heavy: '溜め技', prompt: 'とどめの技', fail: '桜は、まだ散っていない', win: '聖夜に、桜が咲く', load: '桜守ここねを呼んでいます', key: 'n.',
+    icon: 'M32 30C19 23 20 9 27 4L32 10L37 4C44 9 45 23 32 30zM34.9 32.1C37.5 17.5 51.1 14.2 58 19.3L53.9 25.9L61.1 28.8C58.5 37 45.5 42.3 34.9 32.1zM33.8 35.4C48.4 33.4 55.8 45.4 53.1 53.5L45.5 51.6L45 59.4C36.4 59.5 27.4 48.7 33.8 35.4zM30.2 35.4C36.6 48.7 27.6 59.5 19 59.4L18.5 51.6L10.9 53.5C8.2 45.4 15.6 33.4 30.2 35.4zM29.1 32.1C18.5 42.3 5.5 37 2.9 28.8L10.1 25.9L6 19.3C12.9 14.2 26.5 17.5 29.1 32.1z',
+    speed: 6.2, streak: [1, .52, .80], line: '#ffe3f0', pet: ['#ffd0e4', '#ff9fc8', '#fff3fa', '#9fd4ff'], pal: ['#ff8fc4', '#ffe3f0', '#6fc4ff'], hv: ['n10', 'n35'], ult: ['ult', 'f30'], fin: ['kime', 'n30'], dash: 2.5, warm: ['n8', 'n9', 'n25', 'n40', 'f5', 'f20', 'f30', 'ult'],
+    say: {
+      hello: ['start_2 atk_13 start_3', 4], idle: ['idle_1 idle_2 idle_3', 0, [20, 28]], start: ['test_1 start_2 start_3', 4], retry: ['start_2 test_1', 4], phase: ['ult_1 ultb_2', 6], dodge: ['dodge_1 dodge_2 dodge_3', 4, [4, 7]], full: ['ultb_1', 4, [4, 5]], heal: ['pt_heal1 pt_heal2', 4], brace: ['pt_big', 4, [8, 9]],
+      hurt: ['hurt_1 hurt_2 hurt_3 test_4', 5, [.35, .4], 1], down: ['hurt_2 hurt_3', 5, [9, 12], 1], low: ['low', 5, [15, 16]], lose: ['lose', 9], win: ['win ult_4', 6], win_low: ['win', 6], win_clean: ['win ultb_4', 6], counter: ['atk_9 atk_10', 2], parry: ['dodge_3 atk_9', 4, [3, 5]], chance: ['stun_1 stun_2', 4, [4, 5]],
+    },
+  },
 };
 
 // ── 声 ── このゲームの場面の名前(SB.say の言葉)を、その人の声に読みかえる
@@ -36,7 +45,7 @@ class Voice {
   async boot() {
     if (this.bt) return this.bt; const A = SB.audio, c = A.ctx, V = this.V; if (!c) return; return this.bt = (async () => {
       V.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 10; k.ratio.value = 3; k.attack.value = .004; k.release.value = .14; V.g.connect(k); k.connect(A.master); const r = c.createGain(); r.gain.value = .22; V.g.connect(r); r.connect(A.seR); this.dkn = c.createGain(); this.dkn.connect(A.comp); const two = [this.dkn.gain, A.bgmD.gain]; V.dk = { gain: { cancelScheduledValues: t => two.forEach(g => g.cancelScheduledValues(t)), setTargetAtTime: (v, t, k) => two.forEach(g => g.setTargetAtTime(v, t, k)) } }; if (SB.voice === this) this.route(); this.setVol(); this.G.ns.sndInit();
-      try { const key = this.G.key; if (!(window.SBV && SBV[key])) await SB.pack(key + 'v'); const W = SBV[key]; SBV[key] = null; let d = c; if (SB.small) try { const o = new OfflineAudioContext(1, 1, 24000); d = { decodeAudioData: b => o.decodeAudioData(b) }; } catch (e) {} await V.load(d, W); V.ok = true; if (this.want) { const [q, t] = this.want; this.want = null; if (c.currentTime - t < 1.2) this.say(q); } } catch (e) { console.warn('声なしで続けます', e); }
+      try { const W = await SB.voicePack(this.G.key); let d = c; if (SB.small) try { const o = new OfflineAudioContext(1, 1, 24000); d = { decodeAudioData: b => o.decodeAudioData(b) }; } catch (e) {} await V.load(d, W); V.ok = true; if (this.want) { const [q, t] = this.want; this.want = null; if (c.currentTime - t < 1.2) this.say(q); } } catch (e) { console.warn('声なしで続けます', e); }
     })();
   }
   route() { const A = SB.audio; if (this.dkn) { A.bgmV.disconnect(); A.bgmV.connect(this.dkn); } }
@@ -57,7 +66,7 @@ const shrink = load => { const cap = 2048, solid = im => { const c = document.cr
 class Guest {
   constructor(g, key, ns) { this.g = g; this.key = key; this.ns = ns; this.D = WHO[key]; this.guest = true; this.scene = g.scene; this.vel = X(); this.atk = null; this.view = null; this.ly0 = 0; this.G = new THREE.Group(); this.li = []; }
   static async make(g, key) {
-    if (!(window.SBG && SBG[key])) await SB.pack(key); const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new Guest(g, key, ns); await h.build(); return h; } finally { P.load = load; }
+    if (!(window.SBG && SBG[key])) await SB.pack(key); const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new (ns.Kind || Guest)(g, key, ns); await h.build(); return h; } finally { P.load = load; }
   }
   // 体と道具を作る。舞台・光・カメラはゲームの物をそのまま渡す
   async build() {
@@ -271,7 +280,9 @@ Object.setPrototypeOf(Guest.prototype, HP);
 const PET0 = SB.PET.slice(), STK0 = [1, .12, .32]; SB.Guest = Guest; SB.irisVoice = SB.voice;
 // 横に伸びる光の色を、人ごとに替えられるようにする(アイリスの色は、もとの値のまま)
 SB.stkInit = g => { const m = g.post.comp, a = 'vec3(1.,.12,.32)*exp'; g.stk = m.uniforms.uStk = { value: X(...STK0) }; if (!m.fragmentShader.includes(a)) { console.warn('光の線の色を替えられません'); return; } m.fragmentShader = 'uniform vec3 uStk;' + m.fragmentShader.replace(a, 'uStk*exp'); };
-// 操作の手引き(二人用)
+// 操作の手引き(アイリスのほかの三人用)
+// 声のデータを読む。一度だけ使うので、渡したら手放す
+SB.voicePack = async key => { if (!(window.SBV && SBV[key])) await SB.pack(key + 'v'); const W = SBV[key]; SBV[key] = null; return W; };
 SB.tips = W => `<p><b>赤い予兆が満ちる瞬間</b>に攻撃が来ます。着弾は曲の拍とそろいます。</p><p><b>${W.near}</b>を続けると40手の連撃になり、5手ごとに締め技が出ます。20手目、30手目、40手目は大技です。相手が遠いときは、走って近づいてから出します。手を止めても、回避や弾きをはさんでも、攻撃を受けても、止めたところの続きから出ます。当たる前に止まった技は、もう一度出せます。</p><p><b>放つ</b>を続けると、離れたまま30手の連撃になります。20手目と30手目は大技です。30手目までは${W.near}と同じ流れなので、途中で切り替えても次の手につながります。</p><p><b>大技</b>の間は攻撃を受けません。出している間は、ほかの動きに切り替えられません。</p><p><b>相手がのけぞったら</b>、近づいて${W.near}と、とどめの技が出ます。</p><p><b>弾き</b>が決まると相手の体勢が崩れやすくなり、直後の溜め技がいちばん強くなります。</p><p><b>広がる輪</b>は、くぐる瞬間に回避するか弾きます。</p><p><b>飛んでくる玉</b>は、技を当てるか弾くと防げます。</p><p>しるしが満ちたら<b>奥義</b>。${W.near}のあとなら${W.ogi}、放ったあとなら遠くからの大技になります。熱線だけは弾けません。</p><p>難しさの<b>とてもやさしい</b>では、攻撃を受けても、技・溜め・回復が止まりません。倒れこむこともなく、しばらく攻撃を受けなければ体力が少しずつ戻ります。</p>`;
 // アイリスとほぼ同じ強さにするための目安(solo/tools で測る): 1秒あたりの強さと崩し [近い技, 遠い技]、溜め技、ゲージのたまり方
 SB.GP = { dps: [83, 57], stg: [9.2, 5.7], h1: [66, 11], h2: [230, 26], reso: [.0415, .0625] };

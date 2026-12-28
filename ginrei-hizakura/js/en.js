@@ -99,6 +99,10 @@ LB を長押し|Hold LB
 高い|High
 標準|Medium
 軽い|Low
+とても軽い(開き直します)|Lightest (reloads the game)
+軽い版にする|Switch to Light Version
+ふつうの版にする|Switch to Standard Version
+動きが重いときは、軽い版へ|Running slowly? Try the Light Version
 画面の揺れと閃光|Screen shake and flashes
 戦いに戻る|Back to Battle
 最初からやり直す|Restart
