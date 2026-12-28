@@ -44,7 +44,7 @@ table{border-collapse:collapse;width:100%;font-size:.94rem}
 th{font-weight:500;color:var(--dim);font-size:.8rem;text-align:left}
 td,th{padding:.24rem .5rem .24rem 0;border-bottom:1px solid var(--line)}
 #r-t td+td,#r-t th+th{text-align:right;font-family:var(--nu);width:5rem}
-#r-t tr.f td:first-child{color:var(--foe)}#r-t tr.a td:first-child{color:var(--ally)}#r-t tr.me td{font-weight:700}
+#r-t td.f,#r-t td.a{text-align:left;font-family:var(--gt);width:auto}#r-t td.f{color:var(--foe)}#r-t td.a{color:var(--ally)}#r-t td.me,#r-t td.me+td,#r-t td.me+td+td{font-weight:700}
 dialog{margin:auto;border:0;border-radius:6px;background:var(--paper);color:var(--ink);padding:1.4rem 2rem;width:min(40rem,94vw);max-height:94vh;overflow-y:auto;touch-action:pan-y}
 dialog::backdrop{background:rgba(27,33,54,.5)}
 dialog p{margin:.55rem 0;font-size:.95rem}#keys td{padding:.16rem .5rem .16rem 0}dialog h2{margin-bottom:.6rem}
@@ -140,3 +140,11 @@ h1{white-space:nowrap}
 @media (max-width:900px) and (orientation:portrait){#touch [data-a=view]{right:auto;left:max(1rem,env(safe-area-inset-left));top:calc(8rem + 104px)}}
 @media (max-height:520px) and (orientation:landscape){#touch [data-a=swap]{right:182px;bottom:184px}.tc #feed{top:4.1rem;right:calc(max(1rem,env(safe-area-inset-right)) + 9.8rem)}}
 @media (max-width:385px) and (orientation:portrait){#touch [data-a=reload]{right:178px;bottom:188px}}
+/* 8対8: 印と結果の表を詰める */
+.pips.w{gap:3px}.pips.w i{width:7px}
+#result.w{width:min(35rem,96vw)}#result.w #r-t td+td,#result.w #r-t th+th{width:3rem}#result.w #r-t td.f,#result.w #r-t th:nth-child(4){width:auto;padding-left:1.4rem;text-align:left;font-family:var(--gt)}#result.w #r-t td,#result.w #r-t th{white-space:nowrap}
+@media (max-width:900px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){#result.w #r-t{font-size:.8rem}#result.w #r-t td+td,#result.w #r-t th+th{width:2.2rem;padding-left:.1rem}#result.w #r-t td.f,#result.w #r-t th:nth-child(4){width:auto;padding-left:.8rem}#title #f-map{position:absolute;margin:0;right:1.2rem;top:.7rem}#title #s-map button{min-height:2.3rem;padding-block:.25rem}#f-map legend{position:absolute;width:1px!important;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-height:520px) and (orientation:landscape){#title #f-map{right:auto;left:calc(max(1.4rem,env(safe-area-inset-left)) + 10.2rem);top:.35rem}#result.w{width:min(48rem,97vw)}}
+@media (max-width:900px) and (max-height:720px) and (orientation:portrait){#title{max-height:68vh;padding-block:.7rem .6rem}#title #f-map{top:.55rem}#title h1{margin-bottom:.35rem}#title fieldset{margin-bottom:.3rem}#title .go{margin-top:.4rem;padding-block:.75rem}}
+@media (min-width:761px) and (min-height:521px) and (max-height:700px) and (orientation:landscape){#result{padding:1rem 1.8rem}#result h2{font-size:1.7rem}#result .sc{font-size:2.7rem;margin:.1rem 0 .3rem}#result .go{margin-top:.6rem;padding-block:.8rem}#result #r-t td,#result #r-t th{padding-block:.16rem}}
+@media (max-width:900px) and (min-height:721px) and (orientation:portrait){#title{max-height:67vh}}

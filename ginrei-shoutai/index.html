@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>銀鈴小隊｜ゆめかわゲームひろば</title>
-<meta name="description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
+<meta name="description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボットと撃ち合う銃撃戦。鐘楼の広場の4対4と、三つの道に分かれた広い街の8対8から選べます。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="銀鈴小隊（4対4の銃撃戦・試作版）">
-<meta property="og:description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボット四体と撃ち合う4対4。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
+<meta property="og:title" content="銀鈴小隊（4対4・8対8の銃撃戦・試作版）">
+<meta property="og:description" content="アイリス・ルミ・キルシェ・ひよりの四人から一人を選び、残りの三人と組んで、敵のロボットと撃ち合う銃撃戦。鐘楼の広場の4対4と、三つの道に分かれた広い街の8対8から選べます。銃は6種類、特殊技は一人ずつ違い、手りゅう弾・煙幕・しびれ弾も使えます。後ろからの視点と一人称を、戦いの途中で切り替えられます。ブラウザですぐ遊べる試作版です（PC／スマホ対応）。">
 <meta property="og:url" content="https://sabu75632-boop.github.io/ginrei-shoutai/">
 <meta property="og:image" content="https://sabu75632-boop.github.io/ginrei-shoutai/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f7fc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c3 0 5 2 5 5 9 3 13 11 13 22 0 9 3 14 8 18H6c5-4 8-9 8-18 0-11 4-19 13-22 0-3 2-5 5-5z' fill='%231b2136'/%3E%3Ccircle cx='32' cy='56' r='6' fill='%23d63a72'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="css/style.css?v=68e624fd">
+<link rel="stylesheet" href="css/style.css?v=d1a74c48">
 </head>
 <body data-s="load">
 <canvas id="view" tabindex="0" aria-label="ゲーム画面"></canvas>
@@ -42,27 +42,27 @@
 
 <section id="title">
   <h1>銀鈴小隊</h1>
-  <p class="lead">アイリス・ルミ・キルシェ・ひよりの四人で、敵のロボット四体と撃ち合う4対4。</p>
+  <p class="lead" id="lead">アイリス・ルミ・キルシェ・ひよりの四人で、敵のロボット四体と撃ち合う4対4。</p>
   <fieldset><legend>操作する人</legend><div class="seg" id="s-who"></div><p id="wsk"></p></fieldset>
   <fieldset><legend>銃</legend><div class="pick"></div></fieldset>
-  <fieldset><legend>難しさ</legend><div class="seg" id="s-diff"></div></fieldset>
+  <div class="two"><fieldset id="f-map"><legend>戦場</legend><div class="seg" id="s-map"></div></fieldset><fieldset><legend>難しさ</legend><div class="seg" id="s-diff"></div></fieldset></div>
   <div class="two"><fieldset><legend>勝つまでの点</legend><div class="seg" id="s-goal"></div></fieldset><fieldset id="f-fp"><legend>はじめの視点</legend><div class="seg" id="s-fp"></div></fieldset></div>
   <button class="go" id="start" type="button">出撃する</button>
   <div class="row"><button class="ln" data-dlg="how" type="button">遊び方</button><button class="ln" data-dlg="set" type="button">設定</button><a class="ln" href="/">ゲームひろばへ</a></div>
-  <p class="note">研究用の試作です。オンライン対戦ではなく、選ばなかった三人と敵はコンピューターが動かします。発射や破裂の光が続けて光る場面があります。</p>
+  <p class="note">研究用の試作です。オンライン対戦ではなく、味方と敵はコンピューターが動かします。発射や破裂の光が続けて光る場面があります。</p>
 </section>
 
 <section id="pause" class="pn"><h2>一時停止</h2><div class="pick"></div><button class="go" id="resume" type="button">戦いに戻る</button><button class="ln" data-dlg="how" type="button">遊び方</button><button class="ln" data-dlg="set" type="button">設定</button><button class="ln" id="p-retry" type="button">最初からやり直す</button><button class="ln" id="p-title" type="button">タイトルへ</button></section>
 
-<section id="result" class="pn"><h2 id="r-h">勝ち</h2><p class="sc"><b id="r-a">0</b><span>対</span><b id="r-e">0</b></p><dl id="r-st"></dl><table id="r-t"><thead><tr><th>名前</th><th>たおした</th><th>離脱</th></tr></thead><tbody></tbody></table><button class="go" id="again" type="button">もう一度遊ぶ</button><button class="ln" id="r-title" type="button">タイトルへ</button></section>
+<section id="result" class="pn"><h2 id="r-h">勝ち</h2><p class="sc"><b id="r-a">0</b><span>対</span><b id="r-e">0</b></p><dl id="r-st"></dl><table id="r-t"><thead></thead><tbody></tbody></table><button class="go" id="again" type="button">もう一度遊ぶ</button><button class="ln" id="r-title" type="button">タイトルへ</button></section>
 
-<dialog id="how"><h2>遊び方</h2><p>題の画面で、四人から操作する人を一人選びます。体力と当たりの大きさは四人とも同じで、はじめに持つ銃と、特殊技が違います。残りの三人は味方として、それぞれのはじめの銃で一緒に戦います。</p><p>敵のロボットをたおすと1点。先に決めた点に届いた側の勝ちです。5分たったら、点の多い側が勝ちます。たおれても、4秒ほどで戻ってこられます。</p><table><tbody id="keys"></tbody></table><h3>特殊技</h3><p>右下の丸がいっぱいになると使えます。時間がたつか、敵に弾を当てるとたまり、たおれても減りません。味方の三人も使います。</p><table><tbody id="sk-t"></tbody></table><h3>補助武器</h3><p>押しているあいだは落ちる所が見え、離すと投げます。使った物は、しばらくするか、戻ってきたときに補充されます。敵も手りゅう弾と煙幕を使います。近くに落ちると、画面に印が出ます。</p><table><tbody id="gear-t"></tbody></table><h3>銃</h3><p>題の画面と、一時停止の画面で持ちかえられます。戦いの途中で持ちかえると、弾の入れかえから始まります。発射や破裂の光が続けて光る場面があります。</p><table><tbody id="guns"></tbody></table><p>頭に当てると二倍効きます。腰の高さの壁では、しゃがむと身を隠せます。体力は、しばらく撃たれなければ戻ります。</p><p>後ろからの視点で、照準の先に手前の壁がかかっているときは、弾が止まる所に<b class="x">×</b>が出ます。</p><button class="go sm" type="button" data-close>閉じる</button></dialog>
+<dialog id="how"><h2>遊び方</h2><p>題の画面で、四人から操作する人を一人選びます。体力と当たりの大きさは四人とも同じで、はじめに持つ銃と、特殊技が違います。残りの三人は味方として、それぞれのはじめの銃で一緒に戦います。</p><p>戦場は二つあります。4対4は、鐘楼のある広場です。8対8は、家並みで道が三つに分かれた広い街で、味方のロボット「白鈴」四体が加わり、敵も八体になります。</p><p>敵のロボットをたおすと1点。先に決めた点に届いた側の勝ちです。時間切れ(4対4は5分、8対8は7分)のときは、点の多い側が勝ちます。たおれても、4秒ほどで戻ってこられます。</p><table><tbody id="keys"></tbody></table><h3>特殊技</h3><p>右下の丸がいっぱいになると使えます。時間がたつか、敵に弾を当てるとたまり、たおれても減りません。味方の三人も使います。</p><table><tbody id="sk-t"></tbody></table><h3>補助武器</h3><p>押しているあいだは落ちる所が見え、離すと投げます。使った物は、しばらくするか、戻ってきたときに補充されます。敵も手りゅう弾と煙幕を使います。近くに落ちると、画面に印が出ます。</p><table><tbody id="gear-t"></tbody></table><h3>銃</h3><p>題の画面と、一時停止の画面で持ちかえられます。戦いの途中で持ちかえると、弾の入れかえから始まります。発射や破裂の光が続けて光る場面があります。</p><table><tbody id="guns"></tbody></table><p>頭に当てると二倍効きます。腰の高さの壁では、しゃがむと身を隠せます。体力は、しばらく撃たれなければ戻ります。</p><p>後ろからの視点で、照準の先に手前の壁がかかっているときは、弾が止まる所に<b class="x">×</b>が出ます。</p><button class="go sm" type="button" data-close>閉じる</button></dialog>
 <dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>視点の速さ<input id="v-sens" type="range" min="0" max="100"></label><label>見える広さ<input id="v-fov" type="range" min="60" max="95"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label class="ck">上下の操作を逆にする<input id="v-inv" type="checkbox"></label><label class="ck">撃たれたときの画面の揺れ<input id="v-shake" type="checkbox"></label><button class="go sm" type="button" data-close>閉じる</button></dialog>
 
 <div id="load"><h1>銀鈴小隊</h1><p id="lmsg" role="status">読み込んでいます</p><div class="bar"><i id="lbar"></i></div></div>
 
 <noscript><p style="position:fixed;inset:auto 1rem 1rem;background:#fff;padding:1rem">このゲームは JavaScript を使います。ブラウザの設定で入にしてください。</p></noscript>
 <script src="js/three.js?v=ba0ac89b"></script>
-<script src="js/load.js?v=7fc4e878"></script>
+<script src="js/load.js?v=c80942e3"></script>
 </body>
 </html>
