@@ -313,11 +313,12 @@ class Hero {
     const g = this.g; if (this.dead || g.state !== 'battle') return 'none';
     if (this.state === 'ring' && this.t < g.diff.parry && !d.noParry) { this.doParry(d); return 'parry'; }
     if (this.iframe) { if (this.state === 'dodge' && !this.just && this.t < .26) { this.just = true; g.justDodge(); } return 'dodge'; }
-    const dmg = Math.round(d.dmg * g.diff.dmg); this.hp = Math.max(0, this.hp - dmg); g.stats.hits++; g.stats.taken += dmg; this.combo = 0; this.chT = .01; g.ui.combo(0); SB.se.hurt(); if (this.hp > 0) SB.say('hurt'); g.shake(.55 + dmg * .012); g.post.u.ab.value = .05; g.hurtK = 1; g.stop(.09);
-    const from = d.from || g.boss.pos; _a.set(this.pos.x - from.x, 0, this.pos.z - from.z); if (_a.lengthSq() < .01) _a.set(0, 0, 1); _a.normalize(); this.kb.copy(_a).multiplyScalar(d.knock || 9); this.face = Math.atan2(-_a.x, -_a.z);
+    const dmg = Math.round(d.dmg * g.diff.dmg); this.hp = Math.max(0, this.hp - dmg); g.stats.hits++; g.stats.taken += dmg; this.hitAt = g.stats.t; const keep = g.diff.keep && this.hp > 0, on = keep && (this.state === 'atk' || this.state === 'charge' || this.state === 'heal'); if (!keep) { this.combo = 0; this.chT = .01; g.ui.combo(0); } SB.se.hurt(); if (this.hp > 0 && !on) SB.say('hurt'); g.shake(.55 + dmg * .012); g.post.u.ab.value = .05; g.hurtK = 1; g.stop(.09);
+    const from = d.from || g.boss.pos; if (!on) { _a.set(this.pos.x - from.x, 0, this.pos.z - from.z); if (_a.lengthSq() < .01) _a.set(0, 0, 1); _a.normalize(); this.kb.copy(_a).multiplyScalar(d.knock || 9); this.face = Math.atan2(-_a.x, -_a.z); }
     g.fx.emit({ p: X(this.pos.x, 1.1, this.pos.z), n: 18, c: ['#ff5a2a', '#ffd0a0', '#ffffff'], k: 2.4, v: [3, 9], L: [.15, .45], s: [.05, .1], T: T.SPARK, st: .04, g: 10 }); g.fx.petals(X(this.pos.x, 1.1, this.pos.z), 10, 6);
     if (this.hp <= 0) { this.dead = true; this.go('dead', { keys: KEYS.dead, bl: .15 }); g.onDeath(); return 'hit'; }
-    if (d.heavy) { this.go('down', { keys: KEYS.down, bl: .08 }); this.kb.multiplyScalar(1.5); } else this.go('hurt', { keys: KEYS.hurt, bl: .05 }); this.inv = d.heavy ? 1.7 : .85; return 'hit';
+    if (on) { this.inv = 1; return 'hit'; } // とてもやさしい: 技はそのまま続く
+    if (d.heavy && !keep) { this.go('down', { keys: KEYS.down, bl: .08 }); this.kb.multiplyScalar(1.5); } else this.go('hurt', { keys: KEYS.hurt, bl: .05 }); this.inv = d.heavy || keep ? 1.7 : .85; return 'hit';
   }
   doParry(d) {
     const g = this.g; this.go('ring', { keys: KEYS.ringOk, bl: .04 }); this.parried = true; this.counter = 1.7; this.inv = Math.max(this.inv, .45); this.addReso(10); g.stats.parry++; g.stop(.13); g.slow(.35, .28); g.shake(.3); SB.se.parry(); g.post.u.radial.value = .12; g.centerOn(this.pos, 1.2);

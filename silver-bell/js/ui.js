@@ -2,7 +2,9 @@
 // 画面表示・メニュー・入力
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// とてもやさしい: keep=攻撃を受けても技・溜め・回復が止まらず、倒れこまない  regen=しばらく受けないと戻る体力(1秒ごと)
 const DIFF = {
+  very: { name: 'とてもやさしい', btn: 'とても<wbr>やさしい', hp: .85, dmg: .24, parry: .45, wind: 1.35, gap: 1.7, heal: 80, parryStg: 28, reso: 1.6, brk: 7.5, keep: 1, regen: 2.5, note: '攻撃を受けても技が止まりません' },
   easy: { name: 'やさしい', hp: .85, dmg: .36, parry: .34, wind: 1.2, gap: 1.4, heal: 55, parryStg: 22, reso: 1.3, brk: 6.5 },
   normal: { name: 'ふつう', hp: 1, dmg: .64, parry: .25, wind: 1, gap: 1, heal: 45, parryStg: 17, reso: 1, brk: 5 },
   hard: { name: 'きびしい', hp: 1.15, dmg: 1, parry: .18, wind: .86, gap: .65, heal: 40, parryStg: 15, reso: .9, brk: 4.2 },
@@ -19,7 +21,7 @@ const KEYS = [['移動', 'WASD / 矢印', '左スティック'], ['斬る(四十
 class UI {
   constructor(g) {
     this.g = g; const mk = (id) => { const b = $(id); return { hp: b.querySelector('.hp'), lag: b.querySelector('.lag') }; }; this.B = mk('#bossbar'); this.H = mk('#herobar'); this.sg = $('.stg'); this.el = {}; this.last = {};
-    $('#diff').innerHTML = Object.entries(DIFF).map(([k, d]) => `<label>${d.name}<input type="radio" name="diff" id="d-${k}" value="${k}"></label>`).join(''); const dk = Store.get('diff', 'normal'); ($('#d-' + dk) || $('#d-normal')).checked = true; $('#diff').onchange = () => { Store.set('diff', this.diffKey); this.best(); };
+    $('#diff').innerHTML = Object.entries(DIFF).map(([k, d]) => `<label>${d.btn || d.name}<input type="radio" name="diff" id="d-${k}" value="${k}"></label>`).join(''); const dk = Store.get('diff', 'normal'); ($('#d-' + dk) || $('#d-normal')).checked = true; $('#diff').onchange = () => { Store.set('diff', this.diffKey); this.best(); };
     $('#who').innerHTML = Object.entries(SB.WHO).map(([k, d]) => `<label>${d.btn}<input type="radio" name="who" id="w-${k}" value="${k}"></label>`).join(''); $('#w-' + SB.who).checked = true; $('#who').onchange = () => { SB.audio.init(); SB.se.ui(0); g.setWho(this.whoKey).then(() => Store.set('who', g.who)); };
     $('#foe').innerHTML = Object.entries(FOES).map(([k, d]) => `<label>${d.btn}<input type="radio" name="foe" id="e-${k}" value="${k}"></label>`).join(''); ($('#e-' + Store.get('foe', 'bell')) || $('#e-bell')).checked = true; $('#foe').onchange = () => { Store.set('foe', this.foeKey); SB.audio.init(); SB.se.ui(0); g.setFoe(this.foeKey); };
     $('#nums').innerHTML = '<span></span>'.repeat(16); this.nums = $$('#nums span').map(e => ({ e, t: 9, p: new V3(), cr: 0 })); this.ni = 0;
@@ -44,7 +46,7 @@ class UI {
   apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); if (SB.voice) { SB.voice.vol = this.set.vo / 100; SB.voice.setVol(); } this.g.quality(this.set.q); }
   show(id, v = true) { $(id).hidden = !v; }
   screen(n) { for (const s of ['title', 'pause', 'fail', 'result']) this.show('#' + s, s === n); if (n) { const b = $('#' + n + ' .go'); b && b.focus({ preventScroll: true }); } else $('#view').focus({ preventScroll: true }); }
-  best() { const b = Store.get('best.' + SB.WHO[this.whoKey].key + FOES[this.foeKey].key + this.diffKey, null); $('#best').textContent = b ? `最高評価 ${b.r}、最短 ${fmt(b.t)}` : ''; }
+  best() { const b = Store.get('best.' + SB.WHO[this.whoKey].key + FOES[this.foeKey].key + this.diffKey, null); $('#best').textContent = b ? `最高評価 ${b.r}、最短 ${fmt(b.t)}` : DIFF[this.diffKey].note || ''; }
   record(r, t) { const k = 'best.' + SB.WHO[this.g.who].key + FOES[this.g.foe].key + this.g.diffKey, b = Store.get(k, null), o = 'SABC'; Store.set(k, { r: b && o.indexOf(b.r) < o.indexOf(r) ? b.r : r, t: b ? Math.min(b.t, t) : t }); this.best(); return !b || t < b.t; }
   bar(o, k, id) { k = clamp(k); if (this.last[id] === k) return; this.last[id] = k; o.hp.style.transform = o.lag.style.transform = `scaleX(${k})`; }
   boss() { const b = this.g.boss; this.bar(this.B, b.hp / b.maxHp, 'b'); const s = b.down ? 1 : b.stg / 100; this.sg.firstChild.style.transform = `scaleX(${s})`; this.sg.classList.toggle('hot', b.down || s > .8); $('#phase').textContent = b.down ? '体勢崩し' : b.phase === 2 ? '第二幕' : '第一幕'; }
