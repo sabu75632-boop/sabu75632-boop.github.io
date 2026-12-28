@@ -31,12 +31,12 @@ SB.Post = class {
     this.u = {
       t: { value: null }, b: { value: null }, g: { value: null }, time: { value: 0 }, asp: { value: 1 },
       bloom: { value: 1 }, rays: { value: 0 }, ab: { value: 0 }, radial: { value: 0 }, center: { value: new THREE.Vector2(.5, .5) },
-      vig: { value: .35 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, fade: { value: 0 }, desat: { value: 0 }, rage: { value: 0 }, expo: { value: 1 }, warm: { value: 0 },
+      vig: { value: .35 }, danger: { value: 0 }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, fade: { value: 0 }, desat: { value: 0 }, uKeep: { value: 0 }, rage: { value: 0 }, expo: { value: 1 }, warm: { value: 0 },
       s: { value: null }, m5: { value: null }, gh: { value: null }, gk: { value: 1 }, spl: { value: new THREE.Vector4(1, 0, 0, 0) }, streak: { value: .5 }, lines: { value: 0 }, linesC: { value: new THREE.Color('#fff') }, ink: { value: 0 }, shk: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
     };
     this.stk = mat(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;uniform float k;
       void main(){vec3 c=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float f=float(i),q=exp(-f*f*.045);vec3 s=texture2D(t,vUv+vec2(px.x*f*k,0.)).rgb;if(k<6.)s=max(s-.35,0.);c+=s*q;w+=q;}gl_FragColor=vec4(c/w,1.);}`, { t: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 4 } });
-    this.comp = mat(`varying vec2 vUv;uniform sampler2D t,b,g,s,m5,gh;uniform float gk,time,asp,bloom,rays,ab,radial,vig,danger,fade,desat,rage,expo,warm,streak,lines,ink;uniform vec4 spl;uniform vec2 center;uniform vec4 flash,shk[4];uniform vec3 linesC;
+    this.comp = mat(`varying vec2 vUv;uniform sampler2D t,b,g,s,m5,gh;uniform float gk,time,asp,bloom,rays,ab,radial,vig,danger,fade,desat,uKeep,rage,expo,warm,streak,lines,ink;uniform vec4 spl;uniform vec2 center;uniform vec4 flash,shk[4];uniform vec3 linesC;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec2 uv=vUv;float sw=0.;for(int i=0;i<4;i++){vec4 q=shk[i];if(q.w!=0.){vec2 e=(vUv-q.xy)*vec2(asp,1.);float l=length(e),z=(l-q.z)/(.035+q.z*.22);float f=exp(-z*z);uv-=e/max(l,1e-3)/vec2(asp,1.)*f*z*q.w;sw+=f*abs(q.w);}}
@@ -63,7 +63,7 @@ SB.Post = class {
         float l=dot(c,vec3(.25,.65,.1));
         vec3 sh=mix(vec3(-.012,.010,.012),vec3(.004,-.006,.022),rage);
         c+=sh*(1.-l)*(1.-l);
-        c=mix(vec3(l),c,1.1-desat);
+        {float dk=0.;if(uKeep>.01){float dm=max(c.r,max(c.g,c.b));dk=uKeep*smoothstep(.45,.70,(dm-min(c.r,min(c.g,c.b)))/(dm+1e-3))*smoothstep(.10,.30,dm)*min(1.,smoothstep(.03,.14,(c.b-c.g)/(dm+1e-3))+smoothstep(.45,.75,(c.r-max(c.g,c.b))/(dm+1e-3)));}c=mix(vec3(l),c,1.1-desat*(1.-dk*.85));}
         c=mix(c,c*vec3(1.06,1.,.92)+vec3(.01,.004,0.),warm);
         c=mix(c,vec3(.62,.02,.03)*(.35+l),danger*smoothstep(.32,.95,q));
         if(ink>.002){float q=max(smoothstep(.20,.30,l),hm);vec3 k=mix(vec3(1.,.90,.93),vec3(.035,.0,.012),q);k=mix(k,vec3(.80,.0,.06),smoothstep(.62,.80,l)*(1.-hm));c=mix(c,k,ink);}

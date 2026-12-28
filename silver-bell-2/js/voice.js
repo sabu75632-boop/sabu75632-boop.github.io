@@ -35,7 +35,7 @@ const Voice = SB.voice = {
   setVol() { if (this.g) this.g.gain.setTargetAtTime(this.vol * 2.1, A.now, .05); },
   // o.wait: 何秒後に言うか
   say(q, o = {}) {
-    const v = V[q], c = A.ctx; if (!v || !c || !this.vol) return false; if (!this.ok) { if (v.p > 7) this.want = [q, c.currentTime]; return false; } if (c.state !== 'running') return false;
+    const v = V[q], c = A.ctx; if (!v || !c || !this.vol || SB.bvoice && SB.bvoice.hold(v.p)) return false; if (!this.ok) { if (v.p > 7) this.want = [q, c.currentTime]; return false; } if (c.state !== 'running') return false;
     const t = c.currentTime, w = o.wait || 0, u = this.cur; if (t < (this.next[q] || 0)) return false; if (u && t < u.e && (u.p > v.p || u.p === v.p && !v.o)) return false; if (v.p < 2 && u && t < u.e + .12) return false;
     if (q === 'ult2' && u && u.q === 'ult1' && t < u.e - .35) return false; // 長い前口上は最後まで言わせる
     if (v.k && Math.random() > v.k) { this.next[q] = t + .6; return false; }

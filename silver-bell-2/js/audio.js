@@ -135,7 +135,7 @@ const Audio = SB.audio = {
 };
 
 // 主人公の声(voice.js があるときだけ鳴る)。言えたら true
-SB.say = (q, o) => !!SB.voice && !Audio.quiet && SB.voice.say(q, o); SB.hush = q => { if (SB.voice) SB.voice.hush(q); };
+SB.say = (q, o) => !!SB.voice && !Audio.quiet && SB.voice.say(q, o); SB.hush = q => { if (SB.voice) SB.voice.hush(q); if (!q && SB.bvoice) SB.bvoice.hush(); };
 
 const SE = SB.se = {
   swing(h = 0) { const n = this.sn = (this.sn || 0) + 1; if (h) { Audio.play('slashH', { gain: 1.25, rate: rnd(.94, 1.05), rev: 1.25 }); Audio.play('noise', { f: 500, f2: 2400, ft: 'bandpass', q: 1.1, dur: .24, gain: .4, att: .03, rev: .3 }); } else Audio.play('slash' + n % 3, { gain: .95, rate: rnd(.93, 1.09), rev: 1.15, pan: n % 2 ? .22 : -.22 }); },

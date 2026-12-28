@@ -3,7 +3,7 @@
 //   もらえる数 = 難しさの分 × 評価 + はじめて倒した分。負けても、削った分だけ少しもらえる
 //   残す所はブラウザの記憶(ゲームごとに別)。記憶できない所でも、開いている間は使える
 {
-const party = !!SB.PUI, U0 = party ? SB.PUI : SB.UI, $ = s => document.querySelector(s), KEY = (party ? 'sanka.' : 'silverbell.') + 'grow';
+const party = !!SB.PUI, U0 = party ? SB.PUI : SB.UI, $ = s => document.querySelector(s), KEY = (party ? 'sanka.' : SB.store || 'silverbell.') + 'grow';
 // v: 一段で上がる割合(%) m: 段の数
 const UP = [
   { k: 'atk', n: '攻撃', d: '与えるダメージ', v: 5, m: 10 },
@@ -71,7 +71,7 @@ const U1 = class extends U0 {
   constructor(g) { super(g); mount(this); const rs = g.resetWorld; g.resetWorld = function (...a) { const r = rs.apply(this, a); G.fit(this); this.ui.gv = 0; this.ui.autoT = 0; return r; }; if (party) { const dl = g.deal; g.deal = function (m, v, st, r) { return dl.call(this, m, v * K('atk'), st, r); }; } }
   update(dt, ...a) { if (this.g.auto && this.g.state === 'battle') this.autoT = (this.autoT || 0) + dt; return super.update(dt, ...a); }
   screen(n) {
-    if ((n === 'result' || n === 'fail') && !this.gv) { this.gv = 1; const g = this.g, b = g.boss, auto = party && (this.autoT || 0) > g.stats.t * .5; said('#' + n, n === 'result' ? G.win(g.diffKey, $('#rank').textContent, party ? window.GFOE || 'bell' : g.foe, auto) : G.lose(g.diffKey, b.maxHp ? b.hp / b.maxHp : 1, auto)); }
+    if ((n === 'result' || n === 'fail') && !this.gv) { this.gv = 1; const g = this.g, b = g.boss, auto = party && (this.autoT || 0) > g.stats.t * .5; said('#' + n, n === 'result' ? G.win(g.diffKey, $('#rank').textContent, party ? window.GFOE || 'bell' : g.foe, auto) : G.lose(g.diffKey, b.leftK !== undefined ? b.leftK : b.maxHp ? b.hp / b.maxHp : 1, auto)); }
     if (n) this.growShow(); return super.screen(n);
   }
 };

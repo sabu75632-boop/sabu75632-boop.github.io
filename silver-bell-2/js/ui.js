@@ -14,6 +14,8 @@ const FOES = {
   bell: { btn: '黒鐘の巨人', pre: '大聖堂に棲む', t: '黒鐘の巨人', n: 'レグナート', key: '', who: '巨人', dbg: '#3a3f46' },
   robo: { btn: '緑鋼の重装機', pre: '吹雪を割って降り立つ', t: '緑鋼の重装機', n: 'ゾルダー', key: '2.', who: '重装機', dbg: '#3f4a3a', src: 'b', make: g => new SB.Boss2(g.scene, g) },
   sho: { btn: '緋眼の将軍', pre: '緋き剣を従える', t: '緋眼の将軍', n: 'ザイラス', key: '3.', who: '将軍', dbg: '#6a1a26', src: 'c', make: g => new SB.Boss3(g.scene, g) },
+  toki: { btn: '時計の細剣', pre: '止まった針を連れて', t: '時計の細剣', n: '未来のアイリス', key: '4.', who: '未来のアイリス', dbg: '#8fdcf0', src: 'o', make: g => new SB.Boss4(g.scene, g) },
+  mob: { btn: '帝国兵の連戦', pre: '五つの波で押し寄せる', t: '帝国兵の連戦', n: 'ゾルダー隊', key: '5.', who: '帝国兵', dbg: '#4a5240', src: 's', make: g => new SB.Mob(g.scene, g) },
 };
 const Store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(SB.store + k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SB.store + k, JSON.stringify(v)); } catch (e) {} } };
 const KEYS = [['移動', 'WASD / 矢印', '左スティック'], ['斬る(四十連)', '左クリック / J', 'X'], ['放つ(遠距離三十連)', 'F / 中クリック / I', 'LT'], ['溜め斬り', '右クリック / K を長押し', 'Y を長押し'], ['回避', 'Space', 'A'], ['弾き', 'Shift / L', 'B / RB'], ['回復(三回)', 'E', 'LB'], ['奥義 銀鈴', 'Q', 'RT'], ['一時停止', 'Esc / P', 'START']];
@@ -42,14 +44,24 @@ class UI {
     q('.tips').innerHTML = i ? T.tips : SB.tips(W); q('#keys').innerHTML = KEYS.map(r => '<tr>' + r.map((c, j) => `<td>${j ? c : i ? c : c.replace('斬る(四十連)', W.near + '(四十連)').replace('溜め斬り', W.heavy).replace('銀鈴', W.ogi)}</td>`).join('') + '</tr>').join(''); this.last = {}; this.best(); this.chain(0);
   }
   // 相手の名前を画面の各所へ
-  foe(k) { const F = FOES[k]; $('#bname').textContent = F.t + ' ' + F.n; $('#foename').textContent = F.t + ' ' + F.n; $('#c1').textContent = F.t; $('#c0').textContent = F.pre; $('#c2').textContent = F.n; this.last = {}; this.best(); }
-  apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); if (SB.voice) { SB.voice.vol = this.set.vo / 100; SB.voice.setVol(); } this.g.quality(this.set.q); }
+  foe(k) { const F = FOES[k]; $('#bossbar').classList.toggle('mob', k === 'mob'); $('#bname').textContent = F.t + ' ' + F.n; $('#foename').textContent = F.t + ' ' + F.n; $('#c1').textContent = F.t; $('#c0').textContent = F.pre; $('#c2').textContent = F.n; this.last = {}; this.best(); }
+  apply() { SB.audio.vol = { bgm: this.set.bgm / 100, se: this.set.se / 100 }; SB.audio.setVol(); if (SB.voice) { SB.voice.vol = this.set.vo / 100; SB.voice.setVol(); } SB.bossVol(this.set.vo / 100); this.g.quality(this.set.q); }
+  // 戦いの表示(体力・連撃の数・技の名前・ダメージの数字)を、読み込みの幕の上でほぼ見えない濃さで一度塗っておく。初めて遊ぶ端末では、表示の塗りの仕上げが3Dの仕上げの順番待ちに巻きこまれ、戦いの中で1〜5秒止まるため。コマが落ち着くまで待つ(長くて6秒)
+  async prime() {
+    const E = ['#hud', '#card', '#skip', '#combo', ...this.tc || SB.small ? ['#touch'] : []].map($), H = E.map(e => e.hidden), N = [...document.querySelectorAll('#nums span')], M = [['#combo', 'b'], ['#fin'], ['#call'], ['#nx']].map(a => $(a.join('>'))), W = M.map(e => [e.textContent, e.className]), pr = $('#prompt'), rs = $('#reso'), t0 = performance.now(); let l = t0, ok = 0;
+    document.body.classList.add('prime'); E.forEach(e => e.hidden = false);
+    for (let i = 0; ok < 8 && performance.now() - t0 < 6000 && !document.hidden; i++) {
+      if (i < 6) { N.forEach((e, j) => { e.textContent = 1234567890; e.className = (i + j) % 2 ? 'cr' : ''; e.style.transform = `translate(${40 + j * 40}px,${90 + i * 40}px)`; }); M[0].textContent = '1234567890'.slice(i, i + 3); this.fin('全員撃破' + i, i % 2); this.call('大技' + i, i % 2, 1); M[3].textContent = '次の技' + i; pr.className = i % 2 ? 'on' : ''; rs.classList.toggle('full', i % 2 > 0); }
+      await Promise.race([new Promise(requestAnimationFrame), new Promise(f => setTimeout(f, 7000))]); const t = performance.now(); ok = t - l > 90 ? 0 : ok + 1; l = t;
+    }
+    N.forEach(e => { e.textContent = e.className = e.style.transform = ''; }); M.forEach((e, i) => { [e.textContent, e.className] = W[i]; }); pr.className = ''; rs.classList.remove('full'); E.forEach((e, i) => e.hidden = H[i]); document.body.classList.remove('prime'); return this.primeT = Math.round(performance.now() - t0);
+  }
   show(id, v = true) { $(id).hidden = !v; }
   screen(n) { for (const s of ['title', 'pause', 'fail', 'result']) this.show('#' + s, s === n); if (n) { const b = $('#' + n + ' .go'); b && b.focus({ preventScroll: true }); } else $('#view').focus({ preventScroll: true }); }
   best() { const b = Store.get('best.' + SB.WHO[this.whoKey].key + FOES[this.foeKey].key + this.diffKey, null); $('#best').textContent = b ? `最高評価 ${b.r}、最短 ${fmt(b.t)}` : DIFF[this.diffKey].note || ''; }
   record(r, t) { const k = 'best.' + SB.WHO[this.g.who].key + FOES[this.g.foe].key + this.g.diffKey, b = Store.get(k, null), o = 'SABC'; Store.set(k, { r: b && o.indexOf(b.r) < o.indexOf(r) ? b.r : r, t: b ? Math.min(b.t, t) : t }); this.best(); return !b || t < b.t; }
   bar(o, k, id) { k = clamp(k); if (this.last[id] === k) return; this.last[id] = k; o.hp.style.transform = o.lag.style.transform = `scaleX(${k})`; }
-  boss() { const b = this.g.boss; this.bar(this.B, b.hp / b.maxHp, 'b'); const s = b.down ? 1 : b.stg / 100; this.sg.firstChild.style.transform = `scaleX(${s})`; this.sg.classList.toggle('hot', b.down || s > .8); $('#phase').textContent = b.down ? '体勢崩し' : b.phase === 2 ? '第二幕' : '第一幕'; }
+  boss() { const b = this.g.boss; if (b.bar) return b.bar(this); this.sg.style.visibility = ''; this.bar(this.B, b.hp / b.maxHp, 'b'); const s = b.down ? 1 : b.stg / 100; this.sg.firstChild.style.transform = `scaleX(${s})`; this.sg.classList.toggle('hot', b.down || s > .8); $('#phase').textContent = b.down ? '体勢崩し' : b.phase === 2 ? '第二幕' : '第一幕'; }
   hud() { const h = this.g.hero; this.bar(this.H, h.hp / h.maxHp, 'h'); const r = h.reso / 100; if (this.last.r !== r) { this.last.r = r; const f = $('#resofill'); f.setAttribute('y', 68 - 62 * r); $('#reso').classList.toggle('full', r >= 1); } if (this.last.heals !== h.heals) { this.last.heals = h.heals; $('#heals').innerHTML = [0, 1, 2].map(i => `<i${i < h.heals ? '' : ' class="off"'}></i>`).join(''); } }
   combo(n) { const c = $('#combo'); this.cn = n; c.hidden = n < 3 && !this.hn; c.classList.toggle('idle', n < 3); if (n >= 3) { c.firstChild.textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
   chain(n, N = 99, cf = 0) { const c = $('#chain'); if (!c) return; this.hn = n; const cb = $('#combo'); cb.hidden = !(this.cn >= 3) && !n; cb.classList.toggle('act', N < 99); if (N >= 99) $('#fin').className = ''; const F = SB.FAR.length; $('#nx').textContent = n >= F ? `${SB.WHO[this.g.who || SB.cast[0]].near}${n + 1}・放つ${cf + 1}` : `次は${n + 1}手目`; if (!c.childNodes.length) for (let i = 0; i < SB.CHAIN.length; i++) { if (i % 20 === 0) c.append(document.createElement('div')); c.lastChild.append(document.createElement('u')); } c.querySelectorAll('u').forEach((u, i) => { u.className = (i < N ? i === N - 1 ? 'e ' : '' : 'x ') + ((this.g.who && this.g.who !== 'i' ? (i + 1) % 5 === 0 : SB.KNOT.includes(i + 1)) ? 'k ' : '') + (i < n ? 'on' : ''); }); }
