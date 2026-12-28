@@ -738,6 +738,28 @@ K / 右クリック|K / Right click
 声が、やわらかく……なりました。|Its voice... has grown gentler.
 枝が鈍った。続けろ。|The branches are slowing. Keep going.
 見ろよ、花が散ってくぜっ！|Look, the petals are falling!
+強化|Upgrades
+強化する|Upgrade
+最大|Max
+鈴のかけら|Bell Shards
+与えるダメージ|Damage dealt
+体力|Health
+四人の体力の上限|Max HP for all four
+奥義がたまる速さ|Ultimate gauge speed
+回復する量|HP restored
+見事な防御が決まる時間|Perfect Guard window
+ボスに勝つと、鈴のかけらがもらえます。難しいほど、評価が高いほど多くなり、負けても少しもらえます。|Beat a boss to earn Bell Shards. Harder fights and higher ranks pay more, and you still get a few if you lose.
+おまかせで観た戦いは半分です。|Auto Battles pay half.
+記録はこのブラウザに残ります。|Progress is saved in this browser.
+強化を使って戦う|Use upgrades in battle
+ふり直す(全部戻る)|Reset (full refund)
+勝利|Victory
+評価S|Rank S
+評価A|Rank A
+評価B|Rank B
+はじめての勝利|First win
+おまかせは半分|Auto Battle: half
+持っている数|You have
 `.trim().split('\n').map(l => { const i = l.indexOf('|'); return [l.slice(0, i), l.slice(i + 1)]; }));
   const time = (m, s) => +m ? `${+m}m ${s}s` : `${+s}s`, P = [
     [/^読み込んでいます (.+)$/, m => 'Loading ' + m[1]], [/^舞台を整えています (.+)$/, m => 'Setting the stage ' + m[1]], [/^(.+) を呼んでいます$/, m => 'Summoning ' + (tr(m[1]) || m[1])],
