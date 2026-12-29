@@ -102,6 +102,20 @@ LB を長押し|Hold LB
 横|Side
 前|Front
 カメラを切り替える|Change camera
+ロック|Lock-on
+ロックを切り替える|Toggle lock-on
+敵をロックする|Lock on to the enemy
+敵のロックを入れる・外す|Lock-on / free camera
+ロック 入: カメラが相手を追います|Lock-on: the camera follows the enemy
+ロック 切: 画面を引いて見まわせます|Free camera: drag the screen to look around
+ロック 切: マウスか右スティックで見まわせます|Free camera: look with the mouse or right stick
+ズーム|Zoom
+ズームを切り替える|Change zoom
+Z / 画面を二本指で|Z / Pinch the screen
+設定から|In Settings
+敵|Enemy
+ロックを外してマウス、画面を指で引く|Mouse (lock-on off), or drag the screen
+左スティック押し込み|Press left stick
 右スティック押し込み|Press right stick
 見まわす|Look around
 画面を指で引く|Drag on the screen

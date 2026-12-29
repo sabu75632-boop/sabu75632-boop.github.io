@@ -14,9 +14,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 72 72'%3E%3Cpath d='M32 6c3 0 5 2 5 5 9 3 13 11 13 22 0 11 3 17 9 22H5c6-5 9-11 9-22 0-11 4-19 13-22 0-3 2-5 5-5z' fill='%23fff' stroke='%23c3203c' stroke-width='4'/%3E%3Ccircle cx='32' cy='62' r='6' fill='%23c3203c'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellefair&family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=e94bb81a">
+<link rel="stylesheet" href="css/style.css?v=18fe1167">
 <style>a.ln{color:inherit;text-decoration:none;display:grid;place-content:center}</style>
-<link rel="stylesheet" href="css/v2.css?v=e94bb81a">
+<link rel="stylesheet" href="css/v2.css?v=18fe1167">
 </head>
 <body class="loading">
 <canvas id="view" tabindex="0" aria-label="ゲーム画面"></canvas>
@@ -29,7 +29,7 @@
   </div>
   <div id="prompt"><kbd>斬る</kbd>突き刺す</div><div id="combo" hidden><b>0</b><span>連撃</span><i id="chain" aria-hidden="true"></i><em id="fin"></em><small id="nx"></small></div>
   <div id="call"></div><div id="nums"></div>
-  <ul id="hint"><li><kbd>W A S D</kbd>移動</li><li><kbd>左クリック / J</kbd>斬る</li><li><kbd>F / 中クリック</kbd>放つ</li><li><kbd>右クリック / K</kbd>溜め斬り</li><li><kbd>Space</kbd>回避</li><li><kbd>Shift / L</kbd>弾き</li><li><kbd>E</kbd>回復</li><li><kbd>Q</kbd>奥義</li><li><kbd>C</kbd>カメラ</li></ul>
+  <ul id="hint"><li><kbd>W A S D</kbd>移動</li><li><kbd>左クリック / J</kbd>斬る</li><li><kbd>F / 中クリック</kbd>放つ</li><li><kbd>右クリック / K</kbd>溜め斬り</li><li><kbd>Space</kbd>回避</li><li><kbd>Shift / L</kbd>弾き</li><li><kbd>E</kbd>回復</li><li><kbd>Q</kbd>奥義</li><li><kbd>C</kbd>カメラ</li><li><kbd>X</kbd>ロック</li><li><kbd>Z</kbd>ズーム</li></ul>
   <button id="cambtn" type="button" aria-label="カメラを切り替える"></button>
   <button id="pausebtn" type="button" aria-label="一時停止"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </div>
@@ -53,7 +53,7 @@
 </section>
 
 <dialog id="how"><h2>操作方法</h2><div class="cols"><table><thead><tr><th>動作</th><th>キーとマウス</th><th>パッド</th></tr></thead><tbody id="keys"></tbody></table><div class="tips"><p><b>赤い予兆が満ちる瞬間</b>に攻撃が来ます。着弾は曲の拍とそろいます。</p><p><b>斬る</b>を続けると40手の連撃になり、4〜5手ごとに締め技が出ます。20手目、30手目、40手目は大技です。手を止めても、回避や弾きをはさんでも、攻撃を受けても、止めたところの続きから出ます。当たる前に止まった技は、もう一度出せます。</p><p><b>放つ</b>を続けると、離れたまま30手の連撃になります。30手目までは斬ると同じ流れなので、途中で切り替えても次の手につながります。31手目からは斬るだけの技です。そこで放っても斬るの続きは残り、放つほうも自分の続きから出ます。威力は斬るより低めです。</p><p><b>巨人がのけぞったら</b>、近づいて斬ると突き刺します。</p><p><b>弾き</b>が決まると巨人の体勢が崩れやすくなり、直後の溜め斬りが最大の一閃になります。</p><p><b>広がる輪</b>は、くぐる瞬間に回避するか弾きます。</p><p><b>飛んでくる玉</b>は斬るか弾くと跳ね返せます。放つと撃ち落とせます。</p><p>鈴が満ちたら<b>奥義</b>。熱線だけは弾けません。</p><p>難しさの<b>とてもやさしい</b>では、攻撃を受けても、技・溜め・回復が止まりません。倒れこむこともなく、しばらく攻撃を受けなければ体力が少しずつ戻ります。</p></div></div><button class="go sm" value="x">閉じる</button></dialog>
-<dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label>カメラ<select id="v-cam"></select></label><label class="ck">画面の揺れと閃光<input id="v-shake" type="checkbox"></label><button class="go sm" value="x">閉じる</button></dialog>
+<dialog id="set"><h2>設定</h2><label>音楽<input id="v-bgm" type="range" min="0" max="100"></label><label>効果音<input id="v-se" type="range" min="0" max="100"></label><label>声<input id="v-vo" type="range" min="0" max="100"></label><label>画質<select id="v-q"><option value="auto">自動</option><option value="high">高い</option><option value="mid">標準</option><option value="low">軽い</option></select></label><label>カメラ<select id="v-cam"></select></label><label>ズーム<input id="v-zoom" type="range"></label><label class="ck">敵をロックする<input id="v-lock" type="checkbox"></label><label class="ck">画面の揺れと閃光<input id="v-shake" type="checkbox"></label><button class="go sm" value="x">閉じる</button></dialog>
 <section id="pause" hidden><h2>一時停止</h2><button class="go" id="resume" type="button">戦いに戻る</button><button class="ln" id="p-how" type="button">操作方法</button><button class="ln" id="p-set" type="button">設定</button><button class="ln" id="p-retry" type="button">最初からやり直す</button><button class="ln" id="p-title" type="button">タイトルへ</button></section>
 <section id="fail" hidden><h2>鈴の音は、まだ消えていない</h2><p id="failinfo"></p><button class="go" id="retry" type="button">もう一度挑む</button><button class="ln" id="f-title" type="button">タイトルへ</button></section>
 <section id="result" hidden><div class="rk"><span>評価</span><b id="rank">S</b></div><div><h2>聖夜に、鈴が鳴る</h2><dl id="stats"></dl><div class="row"><button class="go" id="again" type="button">もう一度戦う</button><button class="ln" id="r-title" type="button">タイトルへ</button></div></div></section>
@@ -61,29 +61,29 @@
 <div id="load"><h1>Silver Bell <b>2</b></h1><p id="loadmsg">大聖堂に雪を積もらせています</p><div class="bar"><i class="hp" id="loadbar"></i></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<script src="js/util.js?v=e94bb81a"></script>
-<script src="js/load.js?v=e94bb81a"></script>
-<script src="js/audio.js?v=e94bb81a"></script>
-<script src="js/voice.js?v=e94bb81a"></script>
-<script src="js/post.js?v=e94bb81a"></script>
-<script src="js/world.js?v=e94bb81a"></script>
-<script src="js/fx.js?v=e94bb81a"></script>
-<script src="js/hero.js?v=e94bb81a"></script>
-<script src="js/combo.js?v=e94bb81a"></script>
-<script src="js/shots.js?v=e94bb81a"></script>
-<script src="js/far.js?v=e94bb81a"></script>
-<script src="js/climax.js?v=e94bb81a"></script>
-<script src="js/encore.js?v=e94bb81a"></script>
-<script src="js/guest.js?v=e94bb81a"></script>
-<script src="js/fleet.js?v=e94bb81a"></script>
-<script src="js/bossvoice.js?v=e94bb81a"></script>
-<script src="js/boss.js?v=e94bb81a"></script>
-<script src="js/boss2.js?v=e94bb81a"></script>
-<script src="js/boss3.js?v=e94bb81a"></script>
-<script src="js/boss4.js?v=e94bb81a"></script><script src="js/mob.js?v=e94bb81a"></script>
-<script src="js/view.js?v=e94bb81a"></script>
-<script src="js/ui.js?v=e94bb81a"></script>
-<script src="js/grow.js?v=e94bb81a"></script>
-<script src="js/game.js?v=e94bb81a"></script>
+<script src="js/util.js?v=18fe1167"></script>
+<script src="js/load.js?v=18fe1167"></script>
+<script src="js/audio.js?v=18fe1167"></script>
+<script src="js/voice.js?v=18fe1167"></script>
+<script src="js/post.js?v=18fe1167"></script>
+<script src="js/world.js?v=18fe1167"></script>
+<script src="js/fx.js?v=18fe1167"></script>
+<script src="js/hero.js?v=18fe1167"></script>
+<script src="js/combo.js?v=18fe1167"></script>
+<script src="js/shots.js?v=18fe1167"></script>
+<script src="js/far.js?v=18fe1167"></script>
+<script src="js/climax.js?v=18fe1167"></script>
+<script src="js/encore.js?v=18fe1167"></script>
+<script src="js/guest.js?v=18fe1167"></script>
+<script src="js/fleet.js?v=18fe1167"></script>
+<script src="js/bossvoice.js?v=18fe1167"></script>
+<script src="js/boss.js?v=18fe1167"></script>
+<script src="js/boss2.js?v=18fe1167"></script>
+<script src="js/boss3.js?v=18fe1167"></script>
+<script src="js/boss4.js?v=18fe1167"></script><script src="js/mob.js?v=18fe1167"></script>
+<script src="js/view.js?v=18fe1167"></script>
+<script src="js/ui.js?v=18fe1167"></script>
+<script src="js/grow.js?v=18fe1167"></script>
+<script src="js/game.js?v=18fe1167"></script>
 </body>
 </html>
