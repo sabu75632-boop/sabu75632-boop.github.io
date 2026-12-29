@@ -96,6 +96,16 @@ LB を長押し|Hold LB
 声|Voices
 画質|Graphics
 自動|Auto
+カメラ|Camera
+後ろ|Behind
+引き|Wide
+横|Side
+前|Front
+カメラを切り替える|Change camera
+右スティック押し込み|Press right stick
+見まわす|Look around
+画面を指で引く|Drag on the screen
+右スティック|Right stick
 高い|High
 標準|Medium
 軽い|Low
