@@ -13,6 +13,7 @@ const V = {
   chance: { f: ['chance', 'chance2'], p: 4, cd: [4, 5], d: .75 }, full: { f: ['full', 'full2'], p: 4, cd: [4, 5], d: .75 }, heal: { f: ['heal', 'heal_b', 'heal2'], p: 4, cd: [.5, .6], d: .7 }, brace: { f: ['brace', 'brace2'], p: 4, cd: [8, 9], d: .75 },
   hurt: { f: ['hurt_1', 'hurt_2', 'hurt_3', 'hurt_4'], p: 5, o: 1, cd: [.35, .4], d: .85 }, down: { f: ['down'], p: 5, o: 1, cd: [9, 12], d: .7 }, low: { f: ['low'], p: 5, cd: [15, 16], d: .65 },
   counter: { f: ['counter', 'counter2'], p: 6, cd: [2, 3], d: .7 }, fin: { f: ['fin', 'finb'], p: 6, d: .65 }, farfin: { f: ['farfin', 'farb', 'farc'], p: 6, d: .65 }, snow: { f: ['snow', 'snowb'], p: 6, d: .65 }, star: { f: ['star', 'starb', 'starc'], p: 6, d: .65 }, kacho: { f: ['kacho', 'kachob'], p: 6, d: .65 },
+  call: { f: ['call_1', 'call_2', 'call_3'], p: 6, d: .7 }, lynx: { f: ['lynx', 'lynxb', 'lynxc'], p: 6, d: .65 }, duo: { f: ['lx_1', 'lx_2', 'lx_3', 'lx_4'], p: 1, cd: [3, 6], d: .85 },
   ult1: { f: ['ult_1', 'ultb_1'], p: 7, o: 1, d: .6 }, ult2: { f: ['ult_2', 'ultb_2'], p: 7, o: 1, d: .6 }, ult3: { f: ['ult_3', 'ultb_3'], p: 7, o: 1, d: .6 }, pierce: { f: ['pierce', 'pierce2'], p: 7, o: 1, d: .6 }, pierceN: { f: ['piercen'], p: 7, o: 1, d: .6 },
   hello: { f: ['idle_1', 'idle_3', 'idle_4'], p: 1, d: .7 }, start: { f: ['start_1', 'start_2', 'start_3'], p: 8, o: 1, d: .6 }, retry: { f: ['retry', 'retry2'], p: 8, o: 1, d: .6 }, phase: { f: ['phase', 'phase2'], p: 8, o: 1, d: .6 }, win: { f: ['win_1', 'win_2', 'win_3'], p: 8, o: 1, d: .6 }, lose: { f: ['lose'], p: 8, o: 1, d: .6 },
 };
@@ -21,7 +22,9 @@ for (const n of ['start_bell', 'start_robo', 'start_sho', 'win_sho', 'win_low', 
 const A_now = () => A.now;
 const Voice = SB.voice = {
   V, b: {}, tk: {}, next: {}, last: {}, art: {}, rest: 0, run: 0, cur: null, vol: .8, log: null,
-  load() { return this.ld || (this.ld = SB.pack('v').catch(e => { this.ld = null; throw e; })); },
+  load() { return this.ld || (this.ld = SB.pack('v').then(() => this.mix()).catch(e => { this.ld = null; throw e; })); },
+  // ホワイトリンクスを呼ぶ声を、いつもの声に合わせる(一人用のアイリスだけ)
+  mix() { const L = SB.lynxVoice; if (L) { Object.assign(SB.voiceData, L.data); Object.assign(SB.voiceArt, L.art); Object.assign(SB.voiceOff, L.off); SB.lynxVoice = null; } },
   // 音の準備ができたときに audio.js から一度だけ呼ばれる
   async boot() {
     const c = A.ctx; this.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -20; k.knee.value = 10; k.ratio.value = 3; k.attack.value = .004; k.release.value = .14; this.g.connect(k); k.connect(A.master); // 効果音の圧縮には通さず、埋もれないようにする
@@ -52,13 +55,14 @@ const Voice = SB.voice = {
   // 技を振った瞬間に呼ぶ。技名を叫ぶか、気合いか、黙るかを決める。i: いまの手 L: 手の並び
   swing(A, i, L) {
     if (!this.ok) return; const t = A_now(), u = this.cur, busy = u && t < u.e, name = A.name || A.name2, S = name && (this.art[name] || (this.art[name] = { skip: 1, long: Math.random() < .5 })), K = SB.voiceArt[name];
-    if (A.big === 2) { this.run = 0; if (!(busy && u.p >= 6)) this.say({ 千鈴万華: 'fin', 雪月一閃: 'snow', 花鳥風月: 'kacho', 万鈴一矢: 'farfin', 天弓星落: 'star' }[name] || 'big'); return; }
+    if (A.big === 2) { this.run = 0; if (!(busy && u.p >= 6)) this.say({ 千鈴万華: 'fin', 雪月一閃: 'snow', 花鳥風月: 'kacho', 万鈴一矢: 'farfin', 天弓星落: 'star', 白銀六連星: 'lynx' }[name] || 'big'); return; }
+    if (name === '白猫招来') { this.run = 0; if (!(busy && u.p >= 6)) this.say('call'); return; }
     if (A.big && K) { this.run = 0; const pre = S.pre && t < S.pre; S.pre = 0; if (K[1]) S.long = !S.long; if (!pre) this.say(this.kind(name, 'n', K.slice(0, 1), 3, .75)); return; } // 締めの技名は必ず言う
     // 次の締めまでの時間を見て、前置きの付いた言い方なら手前から言い始める。ほかの声は、締めにかからない長さの物だけ
     let room = 9; if (i !== undefined) for (let j = 1, T = A.next - A.sw; j < 6; j++) { const N = SB.ATK[L[(i + j) % L.length]], nm = N.name || N.name2, k = SB.voiceArt[nm]; if (N.big === 2) { room = T; break; } if (N.big && k) { T += N.sw; const Q = this.art[nm] || (this.art[nm] = { skip: 1, long: Math.random() < .5 }); room = T; if (Q.long && k[1]) { const n = (this.tk[k[1]] || [])[0], off = SB.voiceOff[n] || 0, w = T - off; if (w > -.12 && w < A.next - .02 && !(busy && u.e > t + w + .1)) { this.say(this.kind(nm, 'p', [k[1]], 3, .75), { wait: Math.max(0, w) }); Q.pre = t + T + 1; this.run = 0; return; } room = Math.max(0, w); } break; } T += N.next; }
     room += .15; if (busy || t < this.rest) { if (S) S.skip = 1; return; }
     if (K && this.run < 3 && Math.random() < (S.skip ? .85 : .3) && this.say(this.kind(name, 'n', K, 2, .85), { max: room })) { S.skip = 0; this.run++; this.rest = t + .05; return; } // 前の周で言わなかった技を優先
-    if (S) S.skip = 1; const go = this.run >= 3 || Math.random() < .92; this.run = 0; if (!go) return; if (Math.random() < .3 && this.say(A.far ? 'far' : 'phrase', { max: room })) return; this.say('atk', { max: room });
+    if (S) S.skip = 1; const go = this.run >= 3 || Math.random() < .92; this.run = 0; if (!go) return; if (Math.random() < (A.lynx ? .5 : .3) && this.say(A.lynx ? 'duo' : A.far ? 'far' : 'phrase', { max: room })) return; this.say('atk', { max: room });
   },
   kind(name, s, f, p, d) { const q = 'art:' + s + name; if (!V[q]) V[q] = { f, p, d }; return q; },
   // 鳴っている声を止める。q を渡すと、その種類のときだけ
