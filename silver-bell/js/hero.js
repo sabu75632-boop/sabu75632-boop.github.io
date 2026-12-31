@@ -47,40 +47,51 @@ function skirtCurve(x) {
   x = clamp(x);
   return x * x * (3 - 2 * x);
 }
+// 太腿の断面を保つ補助骨。膝を高く引き上げた時だけ、根元に曲がりを足す。
+// 太腿と同じ逆バインド行列を使い、膝や足首の位置は変えない。
+function skirtSkeleton(r, joints, inverse) {
+  const bones = joints.slice(), bind = inverse.slice();
+  r.skirtDrivers = ['L', 'R'].map(side => {
+    const u = r.i['UpperLeg_' + side], idx = bones.length;
+    const bone = new THREE.Bone();
+    bone.name = 'ThighBend_' + side;
+    joints[u].add(bone);
+    bones.push(bone);
+    bind.push(inverse[u].clone());
+    return { u, idx, bone };
+  });
+  return new THREE.Skeleton(bones, bind);
+}
 function prepareSkirt(r) {
-  const { UpperLeg_L: left, UpperLeg_R: right, Hips: hip } = r.i;
-  // 脚を大きく上げたとき、付け根がウエストを越えないように腰へ滑らかに配分。
-  // 部品・衣装の2メッシュとも、元々脚と腰だけに追従する頂点に限定する。
+  // 元々太腿に結びついた分だけを主骨と補助骨に分配する。
+  // 既存の腰の割合は残す。通常の歩行では両方の変換行列が一致する。
+  const byJoint = new Map(r.skirtDrivers.map(driver => [driver.u, driver]));
   for (const g of [r.geos.parts, r.geos.outfit]) {
     const { position, skinIndex, skinWeight } = g.attributes;
-    const id = skinIndex.array, weight = skinWeight.array;
+    const id = skinIndex.array, w = skinWeight.array;
     for (let j = 0; j < position.count; j++) {
       const y = position.getY(j);
-      if (y <= .566) continue;
-      const at = 4 * j;
-      let leg = -1, share = 0, mixed = false;
-      for (let c = at; c < at + 4; c++) {
-        if (!weight[c] || id[c] === hip) continue;
-        if ((id[c] !== left && id[c] !== right) || (leg !== -1 && id[c] !== leg)) {
-          mixed = true;
-          break;
+      if (y <= 0.55) continue;
+      const at = j * 4;
+      if (w[at + 3]) continue;
+      for (let c = at; c < at + 3; c++) {
+        if (!w[c]) continue;
+        const driver = byJoint.get(id[c]);
+        if (!driver) continue;
+        const share = Math.round(w[c] * skirtCurve((y - 0.55) / 0.13));
+        if (share) {
+          w[c] -= share;
+          id[at + 3] = driver.idx;
+          w[at + 3] = share;
         }
-        leg = id[c];
-        share += weight[c];
+        break;
       }
-      if (mixed || !share) continue;
-      const w = Math.round(share * (1 - .8 * skirtCurve((y - .566) / .059)));
-      id[at] = leg;
-      id[at + 1] = hip;
-      weight[at] = w;
-      weight[at + 1] = 255 - w;
-      weight[at + 2] = weight[at + 3] = 0;
     }
     skinIndex.needsUpdate = skinWeight.needsUpdate = true;
   }
-  const legs = ['L', 'R'].map(side => ({
+  const legs = ['L', 'R'].map((side, j) => ({
     thigh: r.i['UpperLeg_' + side], knee: r.i['LowerLeg_' + side],
-    dir: X(), center: X()
+    dir: X(), center: X(), driver: r.skirtDrivers[j].bone
   }));
   const panels = Array.from({ length: 10 }, (_, j) => {
     const upper = r.i['Skirt_' + j + '_1'], hem = r.i['Skirt_' + j + '_2'];
@@ -98,14 +109,16 @@ function fitSkirt(r) {
     const c = leg.center.copy(r.rt[leg.thigh]).addScaledVector(v, .163).setY(0);
     c.multiplyScalar(1 / Math.max(.085, c.length()));
     const angle = Math.acos(clamp(-v.y, -1, 1));
-    // 横回避で極端に膝をたたむ瞬間だけ付け根の支点を少し前下方へ。
-    // 膝で逆変換し、もとの膝・足首・接地位置をそのまま保つ。
-    const press = skirtCurve((angle - 2.19) / .14);
-    const local = edge.set(0, -.023 * press, .023 * press);
-    r.bones[leg.thigh].position.copy(r.rt[leg.thigh]).add(local);
-    r.bones[leg.knee].position.copy(r.rt[leg.knee]).sub(local.applyQuaternion(turn.copy(r.cq[leg.thigh]).invert()));
+    // 0.93ラジアンまでの通常の歩幅では補助骨を回さず、元の脚の輪郭を保つ。
+    const rise = skirtCurve((angle - .8) / .8);
+    const high = skirtCurve((angle - 1.45) / 0.77);
+    const d = 0.43 * rise * skirtCurve((angle - .93) / .095) + 0.62 * high;
+    const lateral = Math.hypot(v.x, v.z);
+    const inv = turn.copy(r.cq[leg.thigh]).invert();
+    const axis = edge.set(v.z, 0, -v.x).applyQuaternion(inv).normalize();
+    leg.driver.quaternion.setFromAxisAngle(axis, d);
     leg.open = angle * (1.07 + .156 * skirtCurve(angle - 1.05));
-    leg.radius = Math.max(.25, Math.hypot(v.x, v.z));
+    leg.radius = Math.max(.25, lateral);
   }
   for (const { upper, hem, normal, axis, bend } of panels) {
     // 脚が交差しても、布に向かう両膝のうち大きな方へ逃がす。
@@ -115,7 +128,9 @@ function fitSkirt(r) {
       const across = skirtCurve((normal.dot(leg.dir) / leg.radius + .6) / 1.21);
       lift = Math.max(lift, near * across * leg.open);
     }
-    const a = Math.min(2.84, .305 + lift);
+    const tuck = skirtCurve((lift - 2.57) / 0.28);
+    const back = Math.max(0, -normal.z);
+    const a = Math.min(2.84 + 0.06 * tuck, .305 + lift + 0.1 * back * (1 - skirtCurve(lift - 1.05)));
     const fold = skirtCurve((a - 1.45) / 1.13);
     // 元々の裾の揺れを拾う。大きく屈むときは接触の回避を優先する。
     edge.copy(r.rt[hem]).normalize().applyQuaternion(r.cq[hem]).applyQuaternion(r.cq[upper]);
@@ -124,12 +139,11 @@ function fitSkirt(r) {
     r.cq[upper].copy(r.rq[upper]).premultiply(turn.setFromAxisAngle(axis, a - .25));
     r.cq[hem].copy(r.rq[hem]).premultiply(turn.setFromAxisAngle(bend, curl));
     const base = r.bones[upper].position.copy(r.rt[upper]);
-    base.addScaledVector(normal, .008 * skirtCurve((a - .35) / 1.4) - .026 * fold);
-    base.y += .10 * fold;
-    r.bones[hem].position.copy(r.rt[hem]).multiplyScalar(1 - .47 * fold);
+    base.addScaledVector(normal, .008 * skirtCurve((a - .35) / 1.4) - .026 * fold - 0.02 * tuck);
+    base.y += .10 * fold + 0.025 * tuck;
+    r.bones[hem].position.copy(r.rt[hem]).multiplyScalar(1 - .47 * fold - 0.16 * tuck);
   }
 }
-
 
 class Rig {
   constructor(scene) {
@@ -138,7 +152,7 @@ class Rig {
     this.root = new THREE.Group(); this.root.scale.setScalar(SCALE); scene.add(this.root);
     const B = this.bones = [], N = this.N = D.bones.length; this.i = {}; this.par = []; this.rt = []; this.rq = []; this.Rw = []; this.Rp = [];
     D.bones.forEach(([n, p, t, r], i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(t); b.quaternion.fromArray(r); (p < 0 ? this.root : B[p]).add(b); B.push(b); this.i[n] = i; this.par.push(p); this.rt.push(X(...t)); this.rq.push(new THREE.Quaternion(...r)); const w = Q(), q = X(); if (p < 0) { w.copy(this.rq[i]); q.copy(this.rt[i]); } else { w.copy(this.Rw[p]).multiply(this.rq[i]); q.copy(this.rt[i]).applyQuaternion(this.Rw[p]).add(this.Rp[p]); } this.Rw.push(w); this.Rp.push(q); });
-    const ib = f32(D.ib), inv = B.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16)); this.skeleton = new THREE.Skeleton(B, inv);
+    const ib = f32(D.ib), inv = B.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16)); this.skeleton = skirtSkeleton(this, B, inv);
     const load = new THREE.TextureLoader(); this.texs = []; const tex = k => { let ok; this.texs.push(new Promise(r => ok = r)); const t = load.load(SB.heroTex[k], () => ok(t), undefined, () => ok(null)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; };
     this.bladeGlow = new THREE.Color(0, 0, 0);
     const Mt = { parts: toon('#fff', { map: tex('parts'), ramp: 'hero', side: THREE.DoubleSide, rim: .8 }), outfit: toon('#fff', { map: tex('outfit'), ramp: 'hero', side: THREE.DoubleSide, rim: 1.2 }), face: toon('#fff', { map: tex('face'), ramp: 'face', side: THREE.DoubleSide, rim: .25 }), ribbon: toon('#fff', { map: tex('ribbon'), ramp: 'hero', side: THREE.DoubleSide, rim: 1.1 }), hair: toon('#fff', { map: tex('hair'), ramp: 'hero', side: THREE.DoubleSide, hair: 1, rim: .9 }), sword: toon('#fff', { map: tex('sword'), ramp: 'hero', side: THREE.DoubleSide, rim: 1.4, blade: this.bladeGlow }) };
@@ -365,7 +379,7 @@ class Hero {
     this.g = game; this.scene = scene; this.rig = new Rig(scene); this.root = this.rig.root; this.pos = X(); this.vel = X(); this.face = Math.PI; this.cur = { ...POSE.guard }; this.phase = 0; this.rq = Q(); this.expr = {};
     this.wLight = new THREE.PointLight('#ff9dbb', 0, 8, 1.8); scene.add(this.wLight); this.tipW = X(); this.baseW = X(); this.src = { k: 'clip', n: 'slash', t: 0 };
     // 残像: 骨の行列を凍結した複製
-    this.ghosts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => { const sk = new THREE.Skeleton(this.rig.bones, this.rig.skeleton.boneInverses); sk.update = () => {}; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, pv: { value: new THREE.Vector4(0, 0, 1, 0) }, c: { value: new THREE.Color('#ff7fa8') } }, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float f;uniform vec4 pv;void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nmat2 Q=mat2(pv.z,-pv.w,pv.w,pv.z);vec4 w=modelMatrix*vec4(transformed,1.);vec3 N=mat3(modelMatrix)*objectNormal;w.xz=pv.xy+Q*(w.xz-pv.xy);N.xz=Q*N.xz;vec4 m=viewMatrix*w;vec3 n=normalize(mat3(viewMatrix)*N);f=1.-abs(dot(n,normalize(-m.xyz)));gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float f;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c*(.03+.5*f*f*f)*a,1.);}' }); const g = new THREE.Group(); g.visible = false; g.userData.noRefl = 1; for (const k of ['outfit', 'hair', 'parts']) { const s = new THREE.SkinnedMesh(this.rig.geos[k], m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); } scene.add(g); return { g, m, sk, t: 9 }; }); this.gi = 0;
+    this.ghosts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => { const sk = new THREE.Skeleton(this.rig.skeleton.bones, this.rig.skeleton.boneInverses); sk.update = () => {}; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, pv: { value: new THREE.Vector4(0, 0, 1, 0) }, c: { value: new THREE.Color('#ff7fa8') } }, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float f;uniform vec4 pv;void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nmat2 Q=mat2(pv.z,-pv.w,pv.w,pv.z);vec4 w=modelMatrix*vec4(transformed,1.);vec3 N=mat3(modelMatrix)*objectNormal;w.xz=pv.xy+Q*(w.xz-pv.xy);N.xz=Q*N.xz;vec4 m=viewMatrix*w;vec3 n=normalize(mat3(viewMatrix)*N);f=1.-abs(dot(n,normalize(-m.xyz)));gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float f;uniform float a;uniform vec3 c;void main(){gl_FragColor=vec4(c*(.03+.5*f*f*f)*a,1.);}' }); const g = new THREE.Group(); g.visible = false; g.userData.noRefl = 1; for (const k of ['outfit', 'hair', 'parts']) { const s = new THREE.SkinnedMesh(this.rig.geos[k], m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); } scene.add(g); return { g, m, sk, t: 9 }; }); this.gi = 0;
     this.reset();
   }
   // 一瞬で別の場所へ。髪や袖の揺れは保ったまま運ぶ
