@@ -42,6 +42,95 @@ const bellProfile = (R, H) => [[R * .10, H * 1.0], [R * .30, H * .985], [R * .46
 SB.bellProfile = bellProfile;
 
 // ── 骨格 ──
+// アイリス専用。向きの計算と補正はすべて腰の座標系で行う。
+function skirtCurve(x) {
+  x = clamp(x);
+  return x * x * (3 - 2 * x);
+}
+function prepareSkirt(r) {
+  const { UpperLeg_L: left, UpperLeg_R: right, Hips: hip } = r.i;
+  // 脚を大きく上げたとき、付け根がウエストを越えないように腰へ滑らかに配分。
+  // 部品・衣装の2メッシュとも、元々脚と腰だけに追従する頂点に限定する。
+  for (const g of [r.geos.parts, r.geos.outfit]) {
+    const { position, skinIndex, skinWeight } = g.attributes;
+    const id = skinIndex.array, weight = skinWeight.array;
+    for (let j = 0; j < position.count; j++) {
+      const y = position.getY(j);
+      if (y <= .566) continue;
+      const at = 4 * j;
+      let leg = -1, share = 0, mixed = false;
+      for (let c = at; c < at + 4; c++) {
+        if (!weight[c] || id[c] === hip) continue;
+        if ((id[c] !== left && id[c] !== right) || (leg !== -1 && id[c] !== leg)) {
+          mixed = true;
+          break;
+        }
+        leg = id[c];
+        share += weight[c];
+      }
+      if (mixed || !share) continue;
+      const w = Math.round(share * (1 - .8 * skirtCurve((y - .566) / .059)));
+      id[at] = leg;
+      id[at + 1] = hip;
+      weight[at] = w;
+      weight[at + 1] = 255 - w;
+      weight[at + 2] = weight[at + 3] = 0;
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true;
+  }
+  const legs = ['L', 'R'].map(side => ({
+    thigh: r.i['UpperLeg_' + side], knee: r.i['LowerLeg_' + side],
+    dir: X(), center: X()
+  }));
+  const panels = Array.from({ length: 10 }, (_, j) => {
+    const upper = r.i['Skirt_' + j + '_1'], hem = r.i['Skirt_' + j + '_2'];
+    const normal = X().copy(r.rt[upper]).setY(0).normalize();
+    const axis = X(-normal.z, 0, normal.x);
+    const bend = axis.clone().applyQuaternion(Q().copy(r.rq[upper]).invert());
+    return { upper, hem, normal, axis, bend };
+  });
+  return { legs, panels, edge: X(), turn: Q() };
+}
+function fitSkirt(r) {
+  const { legs, panels, edge, turn } = r.skirtFit || (r.skirtFit = prepareSkirt(r));
+  for (const leg of legs) {
+    const v = leg.dir.copy(r.rt[leg.knee]).applyQuaternion(r.cq[leg.thigh]).normalize();
+    const c = leg.center.copy(r.rt[leg.thigh]).addScaledVector(v, .163).setY(0);
+    c.multiplyScalar(1 / Math.max(.085, c.length()));
+    const angle = Math.acos(clamp(-v.y, -1, 1));
+    // 横回避で極端に膝をたたむ瞬間だけ付け根の支点を少し前下方へ。
+    // 膝で逆変換し、もとの膝・足首・接地位置をそのまま保つ。
+    const press = skirtCurve((angle - 2.19) / .14);
+    const local = edge.set(0, -.023 * press, .023 * press);
+    r.bones[leg.thigh].position.copy(r.rt[leg.thigh]).add(local);
+    r.bones[leg.knee].position.copy(r.rt[leg.knee]).sub(local.applyQuaternion(turn.copy(r.cq[leg.thigh]).invert()));
+    leg.open = angle * (1.07 + .156 * skirtCurve(angle - 1.05));
+    leg.radius = Math.max(.25, Math.hypot(v.x, v.z));
+  }
+  for (const { upper, hem, normal, axis, bend } of panels) {
+    // 脚が交差しても、布に向かう両膝のうち大きな方へ逃がす。
+    let lift = 0;
+    for (const leg of legs) {
+      const near = skirtCurve((normal.dot(leg.center) + .15) / .84);
+      const across = skirtCurve((normal.dot(leg.dir) / leg.radius + .6) / 1.21);
+      lift = Math.max(lift, near * across * leg.open);
+    }
+    const a = Math.min(2.84, .305 + lift);
+    const fold = skirtCurve((a - 1.45) / 1.13);
+    // 元々の裾の揺れを拾う。大きく屈むときは接触の回避を優先する。
+    edge.copy(r.rt[hem]).normalize().applyQuaternion(r.cq[hem]).applyQuaternion(r.cq[upper]);
+    const swing = clamp((normal.dot(edge) + .32) * .124, .018, .146) * (1 - skirtCurve((a - 1) / .75));
+    const curl = -.283 * skirtCurve((a - .2) / .75) * (1 - fold) - .52 * fold + swing;
+    r.cq[upper].copy(r.rq[upper]).premultiply(turn.setFromAxisAngle(axis, a - .25));
+    r.cq[hem].copy(r.rq[hem]).premultiply(turn.setFromAxisAngle(bend, curl));
+    const base = r.bones[upper].position.copy(r.rt[upper]);
+    base.addScaledVector(normal, .008 * skirtCurve((a - .35) / 1.4) - .026 * fold);
+    base.y += .10 * fold;
+    r.bones[hem].position.copy(r.rt[hem]).multiplyScalar(1 - .47 * fold);
+  }
+}
+
+
 class Rig {
   constructor(scene) {
     const D = SB.heroData, bin = SB.b64(SB.heroBin).buffer; SB.heroBin = null;
@@ -92,9 +181,19 @@ class Rig {
   turnBone(out, n, D) { const i = this.i[n], W = Q().copy(this.chain(out, n)), P = Q().copy(W).multiply(_q2.copy(out[i]).invert()); out[i].copy(P.invert()).multiply(_q2.copy(D).multiply(W)); }
   legFK(out, s) { const I = this.i, u = I['UpperLeg_' + s], l = I['LowerLeg_' + s], f = I['Foot_' + s], L = this['_leg' + s] || (this['_leg' + s] = { A: X(), K: X(), F: X(), h: Q(), u: Q(), l: Q(), f: Q(), s }); L.h.copy(out[I.Hips]); L.A.copy(this.rt[u]).applyQuaternion(L.h).add(out.hip); L.u.copy(L.h).multiply(out[u]); L.K.copy(this.rt[l]).applyQuaternion(L.u).add(L.A); L.l.copy(L.u).multiply(out[l]); L.F.copy(this.rt[f]).applyQuaternion(L.l).add(L.K); L.f.copy(L.l).multiply(out[f]); return L; }
   // 足首を T へ。膝の向きは今の姿勢を保つ
-  legIK(out, L, T, fq) {
+  legIK(out, L, T, fq, guideSide) {
     const I = this.i, s = L.s, a = L.A.distanceTo(L.K), b = L.K.distanceTo(L.F), v = X().subVectors(L.F, L.A), k = X().subVectors(L.K, L.A), t = X().subVectors(T, L.A), c0 = v.length(), c = clamp(t.length(), Math.abs(a - b) + .04, (a + b) * .9985); const ac = x => Math.acos(clamp(x, -1, 1)); const ax = X().crossVectors(v, k); if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0).applyQuaternion(L.h).negate(); ax.normalize();
-    const a0 = ac(v.dot(k) / (c0 * a)), a1 = ac((a * a + c * c - b * b) / (2 * a * c)), b0 = ac((a * a + b * b - c0 * c0) / (2 * a * b)), b1 = ac((a * a + b * b - c * c) / (2 * a * b)); const r2 = Q().setFromUnitVectors(v.normalize(), t.normalize()), r0 = Q().setFromAxisAngle(ax, a1 - a0), r1 = Q().setFromAxisAngle(ax, b1 - b0); const wu = r2.multiply(r0), wl = Q().copy(wu).multiply(r1).multiply(L.l); wu.multiply(L.u);
+    const a0 = ac(v.dot(k) / (c0 * a)), a1 = ac((a * a + c * c - b * b) / (2 * a * c)), b0 = ac((a * a + b * b - c0 * c0) / (2 * a * b)), b1 = ac((a * a + b * b - c * c) / (2 * a * b)); const r2 = Q().setFromUnitVectors(v.normalize(), t.normalize()), r0 = Q().setFromAxisAngle(ax, a1 - a0), r1 = Q().setFromAxisAngle(ax, b1 - b0); const wu = r2.multiply(r0), wl = Q().copy(wu).multiply(r1).multiply(L.l); if(guideSide){
+      const want=X(guideSide*.018,0,1),bend=k.clone().applyQuaternion(wu);
+      want.addScaledVector(t,-want.dot(t));bend.addScaledVector(t,-bend.dot(t));
+      if(want.lengthSq()>1e-7&&bend.lengthSq()>1e-7){
+       want.normalize();bend.normalize();
+       const a=Math.atan2(X().crossVectors(bend,want).dot(t),bend.dot(want));
+       const q=Q().setFromAxisAngle(t,clamp(a,-.58,.58)*.90);
+       wu.premultiply(q);wl.premultiply(q);
+      }
+    }
+    wu.multiply(L.u);
     out[I['UpperLeg_' + s]].copy(L.h).invert().multiply(wu); out[I['LowerLeg_' + s]].copy(wu).invert().multiply(wl); out[I['Foot_' + s]].copy(wl).invert().multiply(fq || L.f);
   }
   // 元のモーションに、腰の落とし・踏み込み・ひねりを足して線を大きくする
@@ -106,11 +205,15 @@ class Rig {
   // 歩き・走りの脚: 接地中の足が地面と同じ速さで後ろへ流れるように運ぶ。ph: 0=左足の接地
   gaitT(v) { const r = smooth(2.2, 5, v); return lerp(lerp(1.0, .64, clamp(v / 1.5)), .43, r); }
   gait(out, v, ph) {
-    const r = smooth(2.2, 5, v), T1 = this.gaitT(v), d = lerp(.60, .27, r), len = v * d * T1 / SCALE, a = len * lerp(.52, .42, r), b = len - a, H = lerp(.075, .31, r), E = (x, y, z) => Q().setFromEuler(_eu.set(x * D2R, y * D2R, z * D2R, 'YXZ')), c2 = Math.cos(ph * TAU), s2 = Math.sin(ph * TAU);
+    const r = smooth(2.2, 5, v), T1 = this.gaitT(v), d = lerp(.60, .27, r), len = v * d * T1 / SCALE, a = len * lerp(.52, .42, r), b = len - a, H = lerp(.056,.228,r), E = (x, y, z) => Q().setFromEuler(_eu.set(x * D2R, y * D2R, z * D2R, 'YXZ')), c2 = Math.cos(ph * TAU), s2 = Math.sin(ph * TAU);
     out.hip.y = lerp(.753, .702, r) + lerp(.013 * Math.cos(TAU * 2 * (ph - .30)), -.030 * Math.cos(TAU * 2 * (ph - .15)), r); out.hip.x = lerp(.012, .004, r) * s2; out[this.i.Hips].copy(E(lerp(1, 9, r), -lerp(6, 11, r) * c2, lerp(2.2, 3.5, r) * s2)).multiply(this.Rw[this.i.Hips]);
     for (const [s, off, sg] of [['L', 0, 1], ['R', .5, -1]]) {
       const p = (((ph + off) % 1) + 1) % 1, w = v * T1 * (1 - d) / SCALE * .55; let z, y, pt; const heel = lerp(.045, .085, r); if (p < d) { const u = p / d; z = a - len * u; y = heel * smooth(.55, 1, u); pt = lerp(-lerp(16, 8, r) * (1 - smooth(0, .25, u)), lerp(26, 42, r), smooth(.5, 1, u)); } else { const u = (p - d) / (1 - d), u2 = u * u, u3 = u2 * u; z = (2 * u3 - 3 * u2 + 1) * -b + (u3 - 2 * u2 + u) * -w + (3 * u2 - 2 * u3) * a + (u3 - u2) * -w * .6; y = heel * (1 - u) * (1 - u) + H * Math.pow(Math.sin(Math.PI * Math.pow(u, lerp(.8, .66, r))), 1.25); pt = lerp(lerp(26, 42, r), -lerp(16, 8, r), smooth(.12, .95, u)) + lerp(6, 26, r) * Math.sin(Math.PI * clamp(u * 1.6)); }
-      this.legIK(out, this.legFK(out, s), X(sg * lerp(.062, .040, r), .1325 + y, z + .01), E(pt, sg * 5, 0).multiply(this.Rw[this.i['Foot_' + s]]));
+      {
+        const pass=p<d?0:Math.pow(Math.sin(Math.PI*(p-d)/(1-d)),2);
+        const x=lerp(.052,.047,r)+lerp(.004,.009,r)*pass;
+        this.legIK(out,this.legFK(out,s),X(sg*x,.1325+y,z+.01),E(pt,sg*1.65,0).multiply(this.Rw[this.i['Foot_'+s]]),sg);
+      }
     }
   }
   // 剣先を D へ向ける: 前腕の軸まわりにひねり、残りだけ手首を曲げる(裏返りを防ぐ)
@@ -184,6 +287,7 @@ class Rig {
       if (s.up !== undefined && _d.y > s.up) { const r = Math.sqrt((1 - s.up * s.up) / Math.max(1e-4, _d.x * _d.x + _d.z * _d.z)); _d.set(_d.x * r, s.up, _d.z * r); nx.copy(H).addScaledVector(_d, s.l); } if (nx.y < .03) nx.y = .03; s.vel.lerpVectors(s.vel, _e.copy(nx).sub(s.cur).multiplyScalar(1 / Math.max(h, .001)), .9); if (s.vel.lengthSq() > 900) s.vel.setLength(30); s.cur.copy(nx);
       wq[i].setFromUnitVectors(rd, _d).multiply(_q); if (z === st - 1) this.cq[i].copy(_q2.copy(wq[p]).invert()).multiply(wq[i]);
     }
+    fitSkirt(this);
     for (let i = 0; i < N; i++) this.bones[i].quaternion.copy(this.cq[i]); this.bones[this.i.Hips].position.copy(this.cq.hip);
     this.root.position.copy(pos); this.root.quaternion.copy(q);
   }
