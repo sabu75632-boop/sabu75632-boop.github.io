@@ -69,7 +69,7 @@ SB.fxView = fxView; SB.shrink = shrink; // 相手になる未来のアイリス(
 class Guest {
   constructor(g, key, ns) { this.g = g; this.key = key; this.ns = ns; this.D = WHO[key]; this.guest = true; this.scene = g.scene; this.vel = X(); this.atk = null; this.view = null; this.ly0 = 0; this.G = new THREE.Group(); this.li = []; }
   static async make(g, key) {
-    if (!(window.SBG && SBG[key])) await SB.pack(key); g.hold = 1; const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new (ns.Kind || Guest)(g, key, ns); await h.build(); return h; } finally { P.load = load; }
+    if (!(window.SBG && SBG[key])) await SB.pack(key); g.hold = 1; const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new (ns.Kind || Guest)(g, key, ns); await h.build(); if (ns.Stride3) h.z.stride3 = new ns.Stride3(h); return h; } finally { P.load = load; }
   }
   // 体と道具を作る。舞台・光・カメラはゲームの物をそのまま渡す
   async build() {

@@ -20,6 +20,12 @@ const FOES = {
 const Store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(SB.store + k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SB.store + k, JSON.stringify(v)); } catch (e) {} } };
 const KEYS = [['移動', 'WASD / 矢印', '左スティック'], ['斬る(四十連)', '左クリック / J', 'X'], ['放つ(遠距離四十連)', 'F / 中クリック / I', 'LT'], ['溜め斬り', '右クリック / K を長押し', 'Y を長押し'], ['回避', 'Space', 'A'], ['弾き', 'Shift / L', 'B / RB'], ['回復(三回)', 'E', 'LB'], ['奥義 銀鈴', 'Q', 'RT'], ['カメラを切り替える', 'C(画面のボタンでも)', '右スティック押し込み'], ['敵のロックを入れる・外す', 'X(画面のボタンでも)', '左スティック押し込み'], ['ズーム', 'Z / ホイール / 二本指', '十字 上下'], ['見まわす', 'ロックを外してマウス、指で引く', '右スティック'], ['一時停止', 'Esc / P', 'START']];
 
+// アナログスティックと同じように、Vを添えたときだけキーボードで低速移動できる。
+const walkKey = SB.v3 || SB.walkKey;
+if (walkKey) {
+  KEYS.splice(1, 0, ['歩く', 'V を押しながら移動', '左スティックを浅く倒す']);
+  $('#hint li').insertAdjacentHTML('afterend', '<li><kbd>V ＋ 移動</kbd>歩く</li>');
+}
 class UI {
   constructor(g) {
     this.g = g; const mk = (id) => { const b = $(id); return { hp: b.querySelector('.hp'), lag: b.querySelector('.lag') }; }; this.B = mk('#bossbar'); this.H = mk('#herobar'); this.sg = $('.stg'); this.el = {}; this.last = {};
@@ -92,7 +98,12 @@ class UI {
     const st = $('#stick'), kn = st.firstElementChild; let sid = null; const mv = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } sx = x; sy = -y; kn.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; st.addEventListener('pointerdown', e => { sid = e.pointerId; st.setPointerCapture(sid); mv(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); }); const end = () => { sid = null; sx = sy = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
     for (const b of $$('#btns button')) { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (a === 'heavy') { th = true; sync(); } press(a); }); const up = () => { b.classList.remove('on'); if (a === 'heavy') { th = false; sync(); } }; for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, up); }
     const touch = () => { if (this.tc) return; this.tc = true; document.body.classList.add('tc'); this.show('#touch', g.state === 'battle'); }; if (matchMedia('(pointer:coarse)').matches) touch(); addEventListener('touchstart', touch, { once: true, passive: true });
-    let pb = []; this.poll = (dt = 0) => { let x = sx, y = sy; for (const k of K) if (move[k]) { x += move[k][0]; y += move[k][1]; } const p = pads().find(p => p && p.connected); if (p) { const ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.hypot(ax, ay) > .22) { x += ax; y -= ay; } g.view.pad(p.axes[2] || 0, p.axes[3] || 0, dt); const now = p.buttons.map(b => b.pressed), hit = i => now[i] && !pb[i]; const m = { 0: 'dodge', 1: 'ring', 2: 'atk', 3: 'heavy', 4: 'heal', 5: 'ring', 6: 'shot', 7: 'ult' }; for (const i in m) if (hit(i)) press(m[i]); ph = !!now[3]; sync(); if (!g.paused && /^(battle|ult|cut)$/.test(g.state)) { if (hit(11)) g.view.next(); if (hit(10)) g.view.flip(); if (now[12] || now[13]) g.view.zoomBy((now[13] ? 1 : -1) * dt * .9); } if (hit(9) && (g.state === 'battle' || g.paused)) g.pause(!g.paused); if (g.state === 'cut' && hit(0)) g.skip(); if ((g.state === 'title' || g.paused || g.state === 'result' || g.state === 'dead') && hit(0)) { const b = document.activeElement; if (b && b.click) b.click(); } pb = now; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.x = x; I.y = y; }; this.clearInput = clear;
+    let pb = []; this.poll = (dt = 0) => { let x = sx, y = sy; for (const k of K) if (move[k]) { x += move[k][0]; y += move[k][1]; }
+      if (walkKey && K.has('KeyV')) {
+        const ix = x - sx, iy = y - sy, len = Math.hypot(ix, iy);
+        if (len > 0) { const a = 1.48 / (g.hero?.D?.speed || 6.6) / len; x = sx + ix * a; y = sy + iy * a; }
+      }
+      const p = pads().find(p => p && p.connected); if (p) { const ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.hypot(ax, ay) > .22) { x += ax; y -= ay; } g.view.pad(p.axes[2] || 0, p.axes[3] || 0, dt); const now = p.buttons.map(b => b.pressed), hit = i => now[i] && !pb[i]; const m = { 0: 'dodge', 1: 'ring', 2: 'atk', 3: 'heavy', 4: 'heal', 5: 'ring', 6: 'shot', 7: 'ult' }; for (const i in m) if (hit(i)) press(m[i]); ph = !!now[3]; sync(); if (!g.paused && /^(battle|ult|cut)$/.test(g.state)) { if (hit(11)) g.view.next(); if (hit(10)) g.view.flip(); if (now[12] || now[13]) g.view.zoomBy((now[13] ? 1 : -1) * dt * .9); } if (hit(9) && (g.state === 'battle' || g.paused)) g.pause(!g.paused); if (g.state === 'cut' && hit(0)) g.skip(); if ((g.state === 'title' || g.paused || g.state === 'result' || g.state === 'dead') && hit(0)) { const b = document.activeElement; if (b && b.click) b.click(); } pb = now; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.x = x; I.y = y; }; this.clearInput = clear;
   }
 }
 let padOk = !!navigator.getGamepads; const pads = () => { if (!padOk) return []; try { return [...navigator.getGamepads()]; } catch (e) { padOk = false; return []; } }; // 埋め込み先で許可されない場合がある
