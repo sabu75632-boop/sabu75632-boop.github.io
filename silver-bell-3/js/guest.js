@@ -69,7 +69,9 @@ SB.fxView = fxView; SB.shrink = shrink; // 相手になる未来のアイリス(
 class Guest {
   constructor(g, key, ns) { this.g = g; this.key = key; this.ns = ns; this.D = WHO[key]; this.guest = true; this.scene = g.scene; this.vel = X(); this.atk = null; this.view = null; this.ly0 = 0; this.G = new THREE.Group(); this.li = []; }
   static async make(g, key) {
-    if (!(window.SBG && SBG[key])) await SB.pack(key); g.hold = 1; const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new (ns.Kind || Guest)(g, key, ns); await h.build(); if (ns.Stride3) h.z.stride3 = new ns.Stride3(h); return h; } finally { P.load = load; }
+    if (!(window.SBG && SBG[key])) await SB.pack(key); g.hold = 1; const ns = Object.create(SB), P = THREE.TextureLoader.prototype, load = P.load; if (SB.small) P.load = shrink(load); try { SBG[key](ns); SBG[key] = null; await nap(); const h = new (ns.Kind || Guest)(g, key, ns); await h.build(); if (ns.Stride3) h.z.stride3 = new ns.Stride3(h);
+      if (key === 't') fitNestMotion(h.z);
+      return h; } finally { P.load = load; }
   }
   // 体と道具を作る。舞台・光・カメラはゲームの物をそのまま渡す
   async build() {
@@ -300,6 +302,108 @@ class Guest {
   light(dt) { if (this.S.drawLeaves) this.S.drawLeaves(); const g = this.g, F = g.world.fill, h = this.pos, dx = g.cam.position.x - h.x, dz = g.cam.position.z - h.z, l = Math.hypot(dx, dz) || 1, S = this.S; F.target.position.set(h.x, 1, h.z); F.position.set(h.x + (dx / l * .82 + dz / l * .57) * 30, 21, h.z + (dz / l * .82 - dx / l * .57) * 30); F.intensity = 1.25; F.target.updateMatrixWorld(); S.dim = damp(S.dim, this.big && S.dimT !== undefined ? S.dimT : 1, 6, dt); g.post.u.expo.value = S.dim; }
 }
 Object.setPrototypeOf(Guest.prototype, HP);
+// ネストの靴底の中心線と、胸元の布・肌で共有する面の追従。ゲーム内の移動と判定は変えない。
+function fitNestMotion(z) {
+  const stride = z.stride3;
+  if (!stride) return;
+  const p = stride.p = { ...stride.p,
+    w: [.057, .054], out: .064, knee: -.029, arc: [.006, .013],
+    lift: [.036, .130], bounce: [.013, .024], alt: [.040, .050],
+    support: [.712, .864], sole: [.174, .010, .012], sway: .020
+  };
+  Object.assign(stride.tuned, { w0: p.w[0], w1: p.w[1], out: p.out,
+    H0: p.lift[0], H1: p.lift[1], up: 6, p0: 34 });
+  const leg = z.leg, up = X(0, 1, 0), align = new THREE.Quaternion();
+  // かかとから靴先まで 173.5 mm、内側へ 50 mm。足首の支点を動かさずにこの傾きを相殺する。
+  const soleAngle = Math.atan2(.050, .1735);
+  z.leg = function (i, pose) {
+    leg.call(this, i, pose);
+    if (!stride.use || !stride.weight) return;
+    const r = i ? this.lg1 : this.lg0;
+    if (!r) return;
+    align.setFromAxisAngle(up, this.feet[i].s * soleAngle * stride.weight);
+    this.D[r.f].multiply(align);
+    this.D[r.o].multiply(align);
+    this.P[r.o].copy(this.Rp[r.o]).sub(this.Rp[r.f]).applyQuaternion(this.D[r.f]).add(this.P[r.f]);
+  };
+
+  const panel = z.S0.geo.find(row => row[0] === 'aegis');
+  if (!panel) return;
+  const pos = panel[1].attributes.position, base = pos.array.slice();
+  const normals = panel.slice(1, 3).map(g => g.attributes.normal);
+  for (const attr of [pos, ...normals]) attr.setUsage(THREE.DynamicDrawUsage);
+  const rest = normals.map(a => a.array.slice());
+  // 首元・脇・裾で変位と勾配をゼロにし、表面と輪郭を一緒に変形する。
+  const fade = (x, a, b) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const weight = (x, y, v) => fade(y, 1.294, 1.356) * (1 - fade(y, 1.405, 1.472))
+    * fade(v, .080, .172) * (1 - fade(Math.abs(x), .105, .139));
+  const ids = [], kernel = [], e = .0001;
+  for (let i = 0; i < base.length; i += 3) {
+    const x = base[i], y = base[i + 1], v = base[i + 2], w = weight(x, y, v);
+    if (!w) continue;
+    ids.push(i);
+    kernel.push(w, (weight(x + e, y, v) - weight(x - e, y, v)) / (2 * e),
+      (weight(x, y + e, v) - weight(x, y - e, v)) / (2 * e),
+      (weight(x, y, v + e) - weight(x, y, v - e)) / (2 * e));
+  }
+  if (!ids.length) return;
+  const k = new Float32Array(kernel);
+  const deform = (x, y, v) => {
+    const a = pos.array;
+    for (let t = 0, j = 0; t < ids.length; ++t, j += 4) {
+      const i = ids[t], w = k[j], nx = k[j + 1], ny = k[j + 2], nz = k[j + 3];
+      a[i] = base[i] + w * x; a[i + 1] = base[i + 1] + w * y; a[i + 2] = base[i + 2] + w * v;
+      // 変形勾配の余因子行列で、陰影と外周線の法線を補正する。
+      const det = 1 + nx * x + ny * y + nz * v;
+      for (let m = 0; m < normals.length; ++m) {
+        const n = normals[m].array, b = rest[m], d = x * b[i] + y * b[i + 1] + v * b[i + 2];
+        n[i] = det * b[i] - d * nx;
+        n[i + 1] = det * b[i + 1] - d * ny;
+        n[i + 2] = det * b[i + 2] - d * nz;
+      }
+    }
+    pos.needsUpdate = true;
+    for (const n of normals) n.needsUpdate = true;
+  };
+  const uc = z.id.UpperChest, anchor = X(0, 1.376, .174).sub(z.Rp[uc]);
+  const at = X(), last = X(), velocity = X(), previous = X(), offset = X(), rate = X(), local = X();
+  const inverse = new THREE.Quaternion(), omega = 2 * Math.PI * 3.65;
+  const reset = stride.reset, after = z.after;
+  let fresh = true, moved = false;
+  stride.reset = function () {
+    reset.call(this);
+    fresh = true;
+    if (moved) { deform(0, 0, 0); moved = false; }
+  };
+  z.after = function (dt) {
+    after.call(this, dt);
+    if (!(dt > 0) || dt > .1 || !this.root.visible) { fresh = true; return; }
+    // 体の座標で追従させる。ワールド移動、ワープ、カメラの回転は加速度に含めない。
+    const q = this.D[uc];
+    at.copy(anchor).applyQuaternion(q).add(this.P[uc]);
+    if (fresh || at.distanceToSquared(last) > .0144) {
+      last.copy(at); previous.setScalar(0); offset.setScalar(0); rate.setScalar(0); fresh = false;
+    }
+    velocity.subVectors(at, last).divideScalar(dt);
+    last.copy(at); rate.add(previous).sub(velocity); previous.copy(velocity);
+    const steps = Math.ceil(dt * 180), step = dt / steps, decay = Math.exp(-1.12 * omega * step);
+    for (let i = 0; i < steps; ++i) {
+      rate.addScaledVector(offset, -omega * omega * step).multiplyScalar(decay);
+      offset.addScaledVector(rate, step);
+    }
+    local.copy(offset).applyQuaternion(inverse.copy(q).invert());
+    if (local.lengthSq() < 1e-14) {
+      if (moved) { deform(0, 0, 0); moved = false; }
+      return;
+    }
+    deform(.004 * Math.tanh(local.x / .013), .011 * Math.tanh(local.y / .009), .004 * Math.tanh(local.z / .012));
+    moved = true;
+  };
+}
+
 const PET0 = SB.PET.slice(), STK0 = [1, .12, .32]; SB.Guest = Guest; SB.irisVoice = SB.voice;
 // 横に伸びる光の色を、人ごとに替えられるようにする(アイリスの色は、もとの値のまま)
 SB.stkInit = g => { const m = g.post.comp, a = 'vec3(1.,.12,.32)*exp'; g.stk = m.uniforms.uStk = { value: X(...STK0) }; if (!m.fragmentShader.includes(a)) { console.warn('光の線の色を替えられません'); return; } m.fragmentShader = 'uniform vec3 uStk;' + m.fragmentShader.replace(a, 'uStk*exp'); };
